@@ -4,6 +4,7 @@
 """
 import collections
 import json
+import re
 import statistics as st
 from pathlib import Path
 
@@ -18,6 +19,8 @@ OUT = ROOT / "paper" / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
 C_ADAM, C_ADAM100, C_XL = "#9aa5b1", "#4c6a8a", "#d1495b"
+# Method name, shared with the paper and slides (paper/toolname.tex).
+TOOL = re.search(r"\\newcommand\{\\toolname\}\{([^}]*)\}", (ROOT / "paper" / "toolname.tex").read_text()).group(1)
 
 NETS = [  # (label, piece_compare tag)
     ("MNIST 256x2", "run10_mnist_256x2"), ("MNIST 256x4", "run10_mnist_256x4_alpha_30"),
@@ -49,12 +52,12 @@ def fig_pieces(S):
     w = 0.27
     for k, (m, c, lab) in enumerate((("adam_abcrown", C_ADAM, "Adam, 20 it (verifier default)"),
                                       ("adam_abcrown_it100_nopat", C_ADAM100, "Adam, 100 it, no early stop"),
-                                      ("xlevel_f32", C_XL, "xlevel, 20 it (ours)"))):
+                                      ("xlevel_f32", C_XL, f"{TOOL}, 20 it (ours)"))):
         ax.bar(x + (k - 1) * w, [s["closed"][m] / s["n"] for s in S], w, color=c, label=lab)
     ax.set_xticks(x, [s["label"] for s in S], rotation=25, ha="right")
     ax.set_ylabel("fraction of pieces closed")
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.18))
-    fig.tight_layout()
+    fig.legend(*ax.get_legend_handles_labels(), frameon=False, ncol=3, loc="upper center")
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
     fig.savefig(OUT / "pieces_closed.pdf")
     plt.close(fig)
 
@@ -73,7 +76,7 @@ def fig_headroom(S):
     ax.set_yscale("log")
     ax.axhline(1, color="0.6", lw=0.8, ls="--")
     ax.set_xlabel("Adam headroom: median bound gain\nof 100 it over 20 it")
-    ax.set_ylabel("xlevel closed / Adam closed")
+    ax.set_ylabel(f"{TOOL} closed / Adam closed")
     fig.tight_layout()
     fig.savefig(OUT / "headroom.pdf")
     plt.close(fig)
@@ -94,11 +97,11 @@ def fig_cactus():
     panels = [("(a) verifier presets (run 8)",
                [("Adam, NeuralSAT preset", v8["badam_neuralsat_cg"], C_ADAM, ":"),
                 ("Adam, abcrown preset", v8["badam_abcrown_mnistfc_cg"], C_ADAM, "-"),
-                ("xlevel (ours)", v8["bxlevel_best_m10_f32_lines_cg"], C_XL, "-")]),
+                (f"{TOOL} (ours)", v8["bxlevel_best_m10_f32_lines_cg"], C_XL, "-")]),
               ("(b) more Adam iterations (run 10)",
                [("Adam, 50 it", v10["badam_abcrown_mnistfc_it50_cg"], C_ADAM, "-"),
                 ("Adam, 100 it, no early stop", v10["badam_abcrown_mnistfc_it100_nopat_cg"], C_ADAM100, "-"),
-                ("xlevel (ours)", v10["bxlevel_best_m10_f32_lines_cg"], C_XL, "-")])]
+                (f"{TOOL} (ours)", v10["bxlevel_best_m10_f32_lines_cg"], C_XL, "-")])]
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.5), sharey=True)
     for ax, (title, series) in zip(axs, panels):
         for lab, d, c, ls in series:
@@ -120,7 +123,7 @@ def fig_depth():
     fig, ax = plt.subplots(figsize=(3.0, 2.3))
     x = np.arange(len(rows))
     ax.bar(x - 0.2, [a / n for _, n, a, _ in rows], 0.4, color=C_ADAM, label="Adam")
-    ax.bar(x + 0.2, [b / n for _, n, _, b in rows], 0.4, color=C_XL, label="xlevel")
+    ax.bar(x + 0.2, [b / n for _, n, _, b in rows], 0.4, color=C_XL, label=TOOL)
     ax.set_xticks(x, [f"{r[0]}\n(n={r[1]})" for r in rows])
     ax.set_xlabel("number of splits in the piece")
     ax.set_ylabel("closable pieces closed")

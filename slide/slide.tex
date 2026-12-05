@@ -167,7 +167,7 @@
 \newcommand{\X}{\mathcal{X}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\gs}{g^{\star}}
-\newcommand{\xl}{\textsc{xlevel}}
+\input{../paper/toolname.tex}
 % graph of f over the input region (same drawing as the comprehensive-exam deck)
 \newcommand{\fframe}[1]{%
   \fill[okgreen!12] (0.4,0) rectangle (3.8,1.35);
@@ -692,7 +692,7 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}[t]{Our method: \xl{}}
+\begin{frame}[t]{Our method: \tool{}}
   \begin{itemize}\setlength{\itemsep}{0.15em}
     \item Keep every cut so far (up to 10): together they form the roof over $g$ (a bundle method\cite{lemarechal1995}).
     \item Next try: the closest $\beta$ where the roof reaches a target height $t$ (a little above $0$).
@@ -780,7 +780,7 @@
 \begin{frame}[t]{Setup}
   \begin{itemize}\setlength{\itemsep}{0.5em}
     \item 10 networks from standard benchmarks (VNN-COMP): MNIST ($256\times2/4/6$), oval21 (3 nets), CORA (2 nets), ReLUSplitter (2 nets).
-    \item We compare \xl{} against Adam as used by $\alpha,\beta$-CROWN and NeuralSAT (20 tries), and a stronger Adam with 100 tries.
+    \item We compare \tool{} against Adam as used by $\alpha,\beta$-CROWN and NeuralSAT (20 tries), and a stronger Adam with 100 tries.
     \item Two tests:
     \begin{itemize}
       \item \textbf{Same pieces}: give every method the exact same pieces; count how many each proves.
@@ -793,7 +793,7 @@
   \centering
   \includegraphics[width=0.93\textwidth]{pieces_closed.pdf}
   \begin{itemize}
-    \item MNIST networks: \xl{} proves \hl{3--9$\times$} more pieces than Adam (MNIST $256\times4$: 6{,}123 vs 650).
+    \item MNIST networks: \tool{} proves \hl{3--9$\times$} more pieces than Adam (MNIST $256\times4$: 6{,}123 vs 650).
     \item oval21, ReLUSplitter: all methods prove the same pieces.
   \end{itemize}
 \end{frame}
@@ -809,12 +809,12 @@
       Adam ($\alpha,\beta$-CROWN) & 0\% & 20 \\
       Adam (NeuralSAT) & 0\% & 16.6 \\
       % Adam + our stop test & 61\% & 9.9 \\
-      \textbf{\xl{}} & \textbf{99.7\%} & \textbf{3.1} \\
+      \textbf{\tool{}} & \textbf{99.7\%} & \textbf{3.1} \\
       \bottomrule
     \end{tabular}}
     \column{0.42\textwidth}
     \begin{itemize}\setlength{\itemsep}{0.5em}
-      \item \xl{} recognizes almost every hopeless piece after about \hl{3 tries}.
+      \item \tool{} recognizes almost every hopeless piece after about \hl{3 tries}.
       \item Same on CORA CIFAR-10, where almost every piece is hopeless: 964 of 1{,}014 stopped after 3.8 tries (Adam: 17.6).
       \item \hl{No false stops}: no piece we gave up on could be proved.
     \end{itemize}
@@ -825,19 +825,19 @@
   \centering
   \includegraphics[width=0.93\textwidth]{cactus_mnist256x2.pdf}
   \begin{itemize}
-    \item \xl{} solves \hl{all 54}, in 105\,s total. Adam (20 tries) solves 42, in about 745\,s.
-    \item Adam with 100 tries solves 52, and is still $3.3\times$ slower than \xl{}.
+    \item \tool{} solves \hl{all 54}, in 105\,s total. Adam (20 tries) solves 42, in about 745\,s.
+    \item Adam with 100 tries solves 52, and is still $3.3\times$ slower than \tool{}.
   \end{itemize}
 \end{frame}
 
 \begin{frame}[t]{End to end: all networks (60\,s per instance)}
   \begin{columns}[T]
     \column{0.58\textwidth}\centering
-    {\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+    {\small\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.1}
     \begin{tabular}{@{}lrccc@{}}
       \toprule
       & & \multicolumn{3}{c}{instances solved} \\ \cmidrule(l){3-5}
-      network & inst. & Adam 20 & Adam 100 & \xl{} \\ \midrule
+      network & inst. & Adam 20 & Adam 100 & \tool{} \\ \midrule
       MNIST $256\times2$ & 54 & 42 & 52 & \textbf{54} \\
       MNIST $256\times4$ & 30 & 8 & \textbf{15} & 14 \\
       MNIST $256\times6$ & 15 & 2 & 2 & 2 \\
@@ -858,14 +858,14 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}[t]{When does \xl{} help?}
+\begin{frame}[t]{When does \tool{} help?}
   \begin{columns}[T]
     \column{0.52\textwidth}
     \begin{itemize}\setlength{\itemsep}{0.6em}
       \item Key question: does Adam stop far from the best $\beta$? We measure this as \hl{headroom}: how much
             better Adam's bound gets with 100 tries instead of 20.
-      \item \textbf{Large headroom} (red): Adam stops short, and \xl{} proves 3--9$\times$ more pieces.
-      \item \textbf{No headroom} (blue): Adam already finds the best $\beta$. \xl{} ties, and is 10--20\% slower.
+      \item \textbf{Large headroom} (red): Adam stops short, and \tool{} proves 3--9$\times$ more pieces.
+      \item \textbf{No headroom} (blue): Adam already finds the best $\beta$. \tool{} ties, and is 10--20\% slower.
     \end{itemize}
     \column{0.45\textwidth}\centering
     \includegraphics[width=\linewidth]{headroom.pdf}

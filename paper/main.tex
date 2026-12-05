@@ -29,7 +29,7 @@
 \newcommand{\X}{\mathcal{X}}
 \newcommand{\gs}{g^{\star}}
 \newcommand{\bh}{\hat\beta}
-\newcommand{\xl}{\textsc{xlevel}}
+\input{toolname.tex}
 \DeclareMathOperator*{\argmin}{arg\,min}
 \DeclareMathOperator*{\argmax}{arg\,max}
 
@@ -72,11 +72,11 @@ They do this with about 20 Adam steps, which ignores that only $g>0$ is needed. 
 provable pieces are missed, and hopeless pieces get all 20 steps.
 
 \emph{Approach.} Each evaluation of $g$ gives a \emph{cut}, a line that lies above $g$; together the cuts form
-a \emph{roof} over $g$. Our method, \xl{}, moves to the closest $\beta$ where the roof reaches a positive target, and stops as soon as the roof is below $0$ everywhere (the piece is then provably hopeless). We also
+a \emph{roof} over $g$. Our method, \tool{}, moves to the closest $\beta$ where the roof reaches a positive target, and stops as soon as the roof is below $0$ everywhere (the piece is then provably hopeless). We also
 test the proposal's Polyak and smoothing methods; the Polyak claim is false as stated, and we prove the
 corrected version.
 
-\emph{Findings.} (i) On the same pieces, \xl{} proves 3--9$\times$ more pieces than Adam on the MNIST networks
+\emph{Findings.} (i) On the same pieces, \tool{} proves 3--9$\times$ more pieces than Adam on the MNIST networks
 and ties elsewhere (\cref{fig:cover}). (ii) It stops 99.7\% of hopeless pieces after 3.1 tries, with no false
 stop. (iii) On MNIST $256\times2$ it solves 54/54 instances in 105\,s; Adam solves 42 in about 745\,s, and
 Adam with 100 steps solves 52 and is 3.3$\times$ slower. (iv) The gain is explained by how far Adam stops from
@@ -87,7 +87,7 @@ the best $\beta$ (its \emph{headroom}), not by concavity.
   \centering
   \includegraphics[width=\linewidth]{figures/pieces_closed.pdf}
   \captionof{figure}{Fraction of pieces proved by each optimizer on the \emph{same} pieces, sampled from real
-  runs on ten networks. \xl{} gains where Adam stops far from the best $\beta$ (left four) and ties elsewhere.}
+  runs on ten networks. \tool{} gains where Adam stops far from the best $\beta$ (left four) and ties elsewhere.}
   \label{fig:cover}
 \end{minipage}
 
@@ -204,10 +204,10 @@ bound~\citep{held1974,fisher1981}, and level bundle methods~\citep{lemarechal199
 target into the verifier's inner loop.
 
 \paragraph{Contributions.} (1) A proof that $g$ is concave for two hidden layers (\cref{sec:structure}).
-(2) \xl{}, a target-aware level bundle method with a certificate for hopeless pieces, with proofs
+(2) \tool{}, a target-aware level bundle method with a certificate for hopeless pieces, with proofs
 (\cref{sec:approach,sec:proofs}). (3) A counterexample to the proposal's Polyak claim, a corrected theorem, and
 an $O(1/k)$ rate for smoothing (\cref{sec:proposal}). (4) An evaluation on ten networks that explains when
-\xl{} helps (\cref{sec:experiments}).
+\tool{} helps (\cref{sec:experiments}).
 
 %======================================================================
 \section{Setting}\label{sec:structure}
@@ -256,7 +256,7 @@ stronger Adam uses 100 steps and no early stop.
 $c_k(\beta)=g_k+s_k^\top(\beta-\beta_k)$ lies above $g$ whenever $g$ is concave (proved for two hidden layers, \cref{prop:concave}), and all cuts
 together form a roof $\min_ic_i\ge g$. The roof shows where $g$ may reach $0$, and if it is below $0$ everywhere, the piece is hopeless.
 
-\paragraph{\xl{}.} Keep the newest $m=10$ cuts (a level bundle method~\citep{lemarechal1995}) and a target $t>0$
+\paragraph{\tool{}.} Keep the newest $m=10$ cuts (a level bundle method~\citep{lemarechal1995}) and a target $t>0$
 (initially $|g_0|$). The next try is the closest point to the best $\beta$ so far where the roof reaches $t$:
 \[
   \beta_{k+1}=\Pi_{Q}(\beta^{\rm best}),\qquad Q=\{\beta\ge0:\ c_i(\beta)\ge t\ \ \forall i\}.
@@ -310,7 +310,7 @@ test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to a
     \end{tikzpicture}
     \caption{Try 3: $g>0$. The piece is proved.}
   \end{subfigure}
-  \caption{\xl{} on a smooth one-dimensional illustration. Solid: $g$; dashed blue: cuts; dashed red: the
+  \caption{\tool{} on a smooth one-dimensional illustration. Solid: $g$; dashed blue: cuts; dashed red: the
   positive target $t$. Each try adds a cut, the roof gets closer to $g$, and the next try is the
   closest point where the roof reaches $t$.}
   \label{fig:xlevel}
@@ -337,7 +337,7 @@ test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to a
 \end{figure}
 
 \begin{algorithm}[t]
-\caption{\xl{} (one piece; run batched on the GPU for thousands of pieces at once)}\label{alg:xlevel}
+\caption{\tool{} (one piece; run batched on the GPU for thousands of pieces at once)}\label{alg:xlevel}
 \begin{algorithmic}[1]
 \Require warm start $\beta_0\ge0$, threshold $\tau=0$, budget $K=20$, bundle size $m=10$, $\delta=1$, level ratio $\lambda=0.5$, flag \textsc{concave} from \cref{prop:concave}
 \State evaluate $g_0,s_0$; \quad $t\gets\tau+\delta|g_0-\tau|$; \quad $\beta^{\rm best}\gets\beta_0$
@@ -357,7 +357,7 @@ test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to a
 \paragraph{Design choices.} (i) The projection onto $Q$ (at most 10 half-spaces and $\beta\ge0$) is solved
 exactly by Newton's method on its dual; projecting onto the cuts and then clipping closed 0.71 of closable pieces
 instead of 0.95. (ii) Projecting the best point rather than the latest one, as in proximal level
-methods~\citep{kiwiel1995}, was needed on deep leaves. (iii) Adam and \xl{} evaluate $g$ with the same compiled
+methods~\citep{kiwiel1995}, was needed on deep leaves. (iii) Adam and \tool{} evaluate $g$ with the same compiled
 CUDA graph.
 
 \paragraph{The proposal's methods.} \emph{Polyak:} $\beta_{k+1}=\Pi_{\R_+}\big(\beta_k+\tfrac{(t-g_k)^+}{\|s_k\|^2}s_k\big)$,
@@ -409,7 +409,7 @@ although $\gs=1$.
 \end{example}
 \begin{example}\label{ex:oscillate}
 $g(\beta)=\mu-|\beta-b|$ with $\mu>0$, $t=\delta\ge2\mu$, $b\ge\delta-\mu$, and $\beta_0=b-(\delta-\mu)$: the iterates
-alternate between $b\pm(\delta-\mu)$, where $g=2\mu-\delta\le0$, although $\gs=\mu>0$. (A roof of both cuts peaks at $\mu<t$, so \xl{} would lower $t$.)
+alternate between $b\pm(\delta-\mu)$, where $g=2\mu-\delta\le0$, although $\gs=\mu>0$. (A roof of both cuts peaks at $\mu<t$, so \tool{} would lower $t$.)
 \end{example}
 
 \begin{theorem}[Target window]\label{thm:window}
@@ -461,7 +461,7 @@ and \emph{end to end} (full verifier, 60\,s per instance).
 
 \subsection{Same pieces}
 
-\Cref{fig:cover}: on the MNIST networks and CORA MNIST, \xl{} proves 3.4--9.4$\times$ more pieces than Adam
+\Cref{fig:cover}: on the MNIST networks and CORA MNIST, \tool{} proves 3.4--9.4$\times$ more pieces than Adam
 (MNIST $256\times4$: 6{,}123 vs 650 of 10{,}944; 100-step Adam: 2{,}536). On oval21 and ReLUSplitter all methods
 tie. \Cref{tab:frozen} uses 3{,}762 MNIST $256\times2$ pieces whose exact optimum we computed by LP.
 
@@ -481,12 +481,12 @@ Polyak, target $0$ & 0.00 & 0.00 & 0\% / 20 \\
 Polyak, margin $\delta=1$ & 0.63 & 0.27 & 0\% / 20 \\
 Smoothing + acceleration & 0.68 & 0.12 & 0\% / 20 \\
 Adam + single-cut test & 0.81 & 0.23 & 61\% / 9.9 \\
-\textbf{\xl{}} & \textbf{0.98} & \textbf{0.99} & \textbf{99.7\% / 3.1} \\
+\textbf{\tool{}} & \textbf{0.98} & \textbf{0.99} & \textbf{99.7\% / 3.1} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Findings.} (i) \xl{} proves 98--99\% of closable pieces; no Adam learning rate is good for both finite
+\paragraph{Findings.} (i) \tool{} proves 98--99\% of closable pieces; no Adam learning rate is good for both finite
 and infinite $\gs$. (ii) It stops 99.7\% of hopeless pieces after 3.1 tries; on CORA CIFAR-10, 964 of 1{,}014
 after 3.8 tries (Adam: 17.6). There were 0 false stops in 244{,}200 adversarial checks. (iii) Polyak with
 target $0$ proves nothing, as \cref{ex:stall} predicts; the bound of \cref{thm:window} was never violated and
@@ -503,22 +503,22 @@ steps: $1.7\times10^{-3}$ vs $4.8\times10^{-4}$).
   \label{fig:cactus}
 \end{figure}
 
-\paragraph{MNIST $256\times2$} (\cref{fig:cactus}). \xl{} solves all 54 in 105\,s (43 verified, 11
+\paragraph{MNIST $256\times2$} (\cref{fig:cactus}). \tool{} solves all 54 in 105\,s (43 verified, 11
 counterexamples), processing 26$\times$ fewer pieces. Adam with either preset solves 42 in about 745\,s; the
 exact LP shows almost all of its open leaves were closable, so the optimizer is the bottleneck. 50 Adam steps
 still solve 43: the early stop is what hurts. Adam with 100 steps and no early stop solves 52 and is
-3.3$\times$ slower than \xl{}.
+3.3$\times$ slower than \tool{}.
 
 \begin{table}[t]
 \centering\small
 \caption{All ten networks, 60\,s per instance, one interleaved run. Solved = verified + falsified. Time ratio:
-geometric mean of \xl{}'s time over the other method's, on instances both solve.}
+geometric mean of \tool{}'s time over the other method's, on instances both solve.}
 \label{tab:all}
 \begin{tabular}{lrccccc}
 \toprule
- & & \multicolumn{3}{c}{solved} & \multicolumn{2}{c}{time ratio of \xl{}} \\
+ & & \multicolumn{3}{c}{solved} & \multicolumn{2}{c}{time ratio of \tool{}} \\
 \cmidrule(lr){3-5}\cmidrule(lr){6-7}
-network & inst. & Adam 20 & Adam 100 & \xl{} & vs Adam 20 & vs Adam 100 \\
+network & inst. & Adam 20 & Adam 100 & \tool{} & vs Adam 20 & vs Adam 100 \\
 \midrule
 MNIST $256\times2$ & 54 & 42 & 52 & \textbf{54} & 1.12 & 0.56 \\
 MNIST $256\times4$ & 30 & 8 & \textbf{15} & 14 & 1.37 & 0.49 \\
@@ -534,32 +534,32 @@ oval21 deep & 24 & 20 & 20 & 20 & 1.13 & 0.72 \\
 \end{table}
 
 \paragraph{All networks} (\cref{tab:all}). Big wins on MNIST $256\times2$ and $256\times4$ (14 vs 8). Elsewhere the
-counts tie within one instance, and \xl{} is never more than one behind the best method. On instances both solve, \xl{}
+counts tie within one instance, and \tool{} is never more than one behind the best method. On instances both solve, \tool{}
 takes 0.59--1.37$\times$ the time of default Adam (1.13--1.31$\times$ on oval21 and ReLUSplitter, where Adam is
 already optimal; each try costs more) and 0.49--0.76$\times$ the time of 100-step Adam (a tie on MNIST
 $256\times6$).
 
-\subsection{When does \xl{} help?}\label{sec:why}
+\subsection{When does \tool{} help?}\label{sec:why}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.5\linewidth]{figures/headroom.pdf}
-  \caption{Gain of \xl{} over Adam (ratio of pieces proved) vs.\ Adam's headroom.}
+  \caption{Gain of \tool{} over Adam (ratio of pieces proved) vs.\ Adam's headroom.}
   \label{fig:headroom}
 \end{figure}
 
 \paragraph{Not concavity.} An adversarial search on 13{,}732 pieces finds concavity violations on only 0.33\% of
-the pieces not covered by \cref{prop:concave}, all below $1.5\times10^{-3}$, and none on oval21, where \xl{} does
+the pieces not covered by \cref{prop:concave}, all below $1.5\times10^{-3}$, and none on oval21, where \tool{} does
 not help.
 
 \paragraph{Adam's headroom.} Headroom is how much Adam's bound improves with 100 tries instead of 20
-(\cref{fig:headroom}). On the MNIST nets and CORA MNIST it is $0.03$--$0.14$: Adam stops short and \xl{} proves
+(\cref{fig:headroom}). On the MNIST nets and CORA MNIST it is $0.03$--$0.14$: Adam stops short and \tool{} proves
 3--9$\times$ more pieces. On oval21 and ReLUSplitter it is below $10^{-4}$: Adam already finds the best $\beta$
-and \xl{} ties. The gap grows with depth: on closable MNIST $256\times2$ pieces with 8--11 splits, Adam proves
-20/55 and \xl{} 53/55, since one learning rate cannot fit many coordinates with different scales.
+and \tool{} ties. The gap grows with depth: on closable MNIST $256\times2$ pieces with 8--11 splits, Adam proves
+20/55 and \tool{} 53/55, since one learning rate cannot fit many coordinates with different scales.
 
 \paragraph{Other experiments.} Choosing the optimizer per instance from measured headroom picked correctly but
-never solved more than \xl{} alone and cost 4--23\% time. At 600\,s, 100-step Adam catches up with \xl{} on MNIST
+never solved more than \tool{} alone and cost 4--23\% time. At 600\,s, 100-step Adam catches up with \tool{} on MNIST
 $256\times4$; the hardest sets run out of GPU memory for every method.
 
 %======================================================================
@@ -572,15 +572,15 @@ $256\times4$; the hardest sets run out of GPU memory for every method.
   \item \textbf{A target alone is not enough.} Polyak (one cut) stalls at target $0$ and zigzags otherwise; the
   proposal's Polyak claim is false, and the corrected window theorem is tight. Smoothing has a better
   worst-case rate but no practical gain.
-  \item \textbf{Headroom, not concavity, explains the gain.} Where Adam stops short, \xl{} wins; where Adam is
-  already optimal, \xl{} ties at 1.13--1.31$\times$ the time.
-  \item \textbf{A fair baseline matters.} Removing Adam's early stop closes most of the gap, but \xl{} stays
+  \item \textbf{Headroom, not concavity, explains the gain.} Where Adam stops short, \tool{} wins; where Adam is
+  already optimal, \tool{} ties at 1.13--1.31$\times$ the time.
+  \item \textbf{A fair baseline matters.} Removing Adam's early stop closes most of the gap, but \tool{} stays
   faster and has no learning rate.
 \end{itemize}
 
 \paragraph{Limitations and future work.} We used our own verifier, not $\alpha,\beta$-CROWN (which also
 re-optimizes $\alpha$); networks are fully connected; our best-point variant is not covered by \cref{thm:level};
-margins are floating-point, not rigorous. Next: integrate \xl{} into $\alpha,\beta$-CROWN, find a free headroom
+margins are floating-point, not rigorous. Next: integrate \tool{} into $\alpha,\beta$-CROWN, find a free headroom
 signal, and explain why $g$ is nearly concave on deep networks.
 
 \paragraph{Code.} All code, raw results and scripts are submitted with this report (\texttt{tool/},
