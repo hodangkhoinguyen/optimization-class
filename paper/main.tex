@@ -66,28 +66,34 @@
 \thispagestyle{empty}
 
 \paragraph{Executive summary.}
-Branch-and-bound verifiers split the input region into millions of \emph{pieces}. On each piece they choose
-Lagrange multipliers $\beta\ge0$ so that a lower bound $g(\beta)$ becomes positive, which proves the piece safe.
-They do this with about 20 Adam steps, which ignores that only $g>0$ is needed. Two kinds of work are wasted:
+Deep neural networks (DNN) are increasingly deployed in critical-mission tasks.
+Formal verification for DNNs has emerged to ensure their safety and robustness.
+Modern DNN verifiers employ branch-and-bound (BaB) strategy for scalability purpose.
+Branching introduces neuron splits, but general bound propagation does not handle these new constraints.
+The previous work, \crown{}, encodes neuron splits via optimizable parameters $\beta$ constructed from either primal or dual space.
+On each split, it choose Lagrange multipliers $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves the branch safe.
+They do this with a fixed number of Adam steps. Therefore, two kinds of work are wasted:
 provable pieces are missed, and hopeless pieces get all 20 steps.
 
 \emph{Approach.} Each evaluation of $g$ gives a \emph{cut}, a line that lies above $g$; together the cuts form
-a \emph{roof} over $g$. Our method, \tool{}, moves to the closest $\beta$ where the roof reaches a positive target, and stops as soon as the roof is below $0$ everywhere (the piece is then provably hopeless). We also
-test the proposal's Polyak and smoothing methods; the Polyak claim is false as stated, and we prove the
-corrected version.
+a \emph{roof} over $g$.
+Our method, \tool{}, moves to the closest $\beta$ where the roof reaches a positive target.
+When the roof is below $0$ everywhere, \tool{} stops because the piece is then provably hopeless.
+We also evaluate Polyak and smoothing methods.
 
-\emph{Findings.} (i) On the same pieces, \tool{} proves 3--9$\times$ more pieces than Adam on the MNIST networks
-and ties elsewhere (\cref{fig:cover}). (ii) It stops 99.7\% of hopeless pieces after 3.1 tries, with no false
-stop. (iii) On MNIST $256\times2$ it solves 54/54 instances in 105\,s; Adam solves 42 in about 745\,s, and
-Adam with 100 steps solves 52 and is 3.3$\times$ slower. (iv) The gain is explained by how far Adam stops from
-the best $\beta$ (its \emph{headroom}), not by concavity.
+\emph{Findings.} (1) On the same branching order, \tool{} proves 3--9$\times$ more branches than Adam on the MNIST networks
+and ties elsewhere (\autoref{fig:cover}). (2) It stops 99.7\% of hopeless pieces after 3.1 tries, with no false
+stop. (3) On MNIST $256\times2$ it solves 54/54 instances in 105\,s; Adam solves 42 in about 745\,s, and
+Adam with 100 steps solves 52 and is 3.3$\times$ slower.
+% (iv) The gain is explained by how far Adam stops from
+% the best $\beta$ (its \emph{headroom}), not by concavity.
 
 \vspace{0.5em}
 \noindent\begin{minipage}{\linewidth}
   \centering
   \includegraphics[width=\linewidth]{figures/pieces_closed.pdf}
-  \captionof{figure}{Fraction of pieces proved by each optimizer on the \emph{same} pieces, sampled from real
-  runs on ten networks. \tool{} gains where Adam stops far from the best $\beta$ (left four) and ties elsewhere.}
+  \captionof{figure}{Fraction of pieces proved by each optimizer on the \emph{same} pieces.
+  \tool{} gains where Adam stops far from the best $\beta$ (left four) and ties elsewhere.}
   \label{fig:cover}
 \end{minipage}
 
@@ -98,9 +104,9 @@ the best $\beta$ (its \emph{headroom}), not by concavity.
 \section{Introduction}
 %======================================================================
 
-A verifier proves that a neural network satisfies a property for \emph{every} input in a region $\X$, or finds
-a counterexample. We write the property as a margin $f(x)$; it holds iff $\min_{x\in\X}f(x)>0$. Computing this
-minimum exactly is NP-hard because every ReLU has two cases.
+A DNN verifier proves whether a neural network satisfies a property for \emph{every} input in a region $\X$ or finds
+a counterexample. We write the property as a margin $f(x)$; it holds iff $\min_{x\in\X}f(x)>0$.
+Computing this minimum exactly is NP-hard because every ReLU has two cases.
 
 \paragraph{Running example.} In the network of \cref{fig:toy}(a), $z_1=x_1+x_2+1$, $z_2=x_1-x_2+3$,
 $h_j=\max(0,z_j)$, and on $\X=[-1,1]^2$ we want $f=y_1-y_2=1.5h_1-0.5h_2+2.5>0$. The true minimum is $0.5$, at
@@ -196,8 +202,7 @@ afford about 20 tries each. $\alpha,\beta$-CROWN and NeuralSAT use Adam~\citep{k
 with a preset step size and uses the threshold only to stop. So closable pieces are missed (waste~1) and
 hopeless pieces use all 20 tries (waste~2).
 
-\paragraph{Related work.} $g$ is a Lagrangian dual function. Dual approaches to
-verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam;
+\paragraph{Related work.} $g$ is a Lagrangian dual function. Dual approaches to verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam;
 GCP-CROWN~\citep{zhang2022gcp} adds cuts to the \emph{relaxation}, not to $g$. Target-value steps are classical
 in operations research: Polyak's step~\citep{polyak1969}, Lagrangian relaxation in branch and
 bound~\citep{held1974,fisher1981}, and level bundle methods~\citep{lemarechal1995,kiwiel1995}. We bring the
