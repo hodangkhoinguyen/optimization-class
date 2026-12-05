@@ -1,5 +1,7 @@
 # PDFs (paper, slides, figures, requirement)
 *.pdf
+!paper/figures/*.pdf
+!slide/figures/*.pdf
 
 # Python
 __pycache__/
