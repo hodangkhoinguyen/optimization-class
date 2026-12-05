@@ -230,8 +230,8 @@ target into the verifier's inner loop.
 
 \paragraph{Contributions.} (1) A proof that $g$ is concave for two hidden layers (\cref{sec:structure}).
 (2) \tool{}, a target-aware level bundle method with a certificate for hopeless pieces, with proofs
-(\cref{sec:approach,sec:proofs}). (3) A counterexample to the proposal's Polyak claim, a corrected theorem, and
-an $O(1/k)$ rate for smoothing (\cref{sec:proposal}). (4) An evaluation on ten networks that explains when
+(\cref{sec:approach,sec:proofs}). (3) An analysis of two simpler alternatives: Polyak's target step can fail even when $\gs>0$, which
+we characterize with a tight window theorem, and smoothing gives an $O(1/k)$ rate (\cref{sec:alternatives}). (4) An evaluation on ten networks that explains when
 \tool{} helps (\cref{sec:experiments}).
 
 %======================================================================
@@ -391,7 +391,7 @@ instead of 0.95. (ii) Projecting the best point rather than the latest one, as i
 methods~\citep{kiwiel1995}, was needed on deep leaves. (iii) Adam and \tool{} evaluate $g$ with the same compiled
 CUDA graph.
 
-\paragraph{The proposal's methods.} \emph{Polyak:} $\beta_{k+1}=\Pi_{\R_+}\big(\beta_k+\tfrac{(t-g_k)^+}{\|s_k\|^2}s_k\big)$,
+\paragraph{Simpler alternatives.} We also study two simpler ways to use the structure of $g$. \emph{Polyak:} $\beta_{k+1}=\Pi_{\R_+}\big(\beta_k+\tfrac{(t-g_k)^+}{\|s_k\|^2}s_k\big)$,
 $t=\tau+\delta$: a single cut, with clipping to $\beta\ge0$ instead of exact projection. \emph{Smoothing:} for one hidden layer,
 $g=c+q^\top\beta-\sum_ir_i|a_i+P_i^\top\beta|$ (the form of $g_A$); replace $|\cdot|$ by a Huber function and use
 Tseng's accelerated gradient~\citep{nesterov2005,tseng2008}.
@@ -431,9 +431,10 @@ step lowers $\|\beta-\bh\|^2$ by at least $\delta^2/G^2$.
 Not covered: our best-point center, the 10-cut truncation, and target resets (each restarts the count). On
 pieces without the concavity guarantee the set $Q$ can be empty; the step then has no guarantee.
 
-\subsection{The proposal's claims}\label{sec:proposal}
+\subsection{Simpler alternatives: Polyak and smoothing}\label{sec:alternatives}
 
-\paragraph{Claim 1 (Polyak reaches $g>0$ whenever possible) is false.}
+\paragraph{A target alone does not guarantee $g>0$.} One might expect Polyak's step, which also aims at a
+target, to reach $g>0$ whenever $\gs>0$. It does not:
 \begin{example}\label{ex:stall}
 $g(\beta)=1-|\beta-2|$, $\beta_0=0$, $t=0$: $\beta_1=1$ with $g_1=0$, after which the step is $0$ forever,
 although $\gs=1$.
@@ -460,9 +461,7 @@ $M=\max\{\delta_0/\hat\Delta,\,G^2R^2/(N_0\delta_0\hat\Delta),\,1\}$, phase $j^\
 $\delta_{j^\ast}\le\hat\Delta$ and $N_{j^\ast}>G^2R^2/(\delta_{j^\ast}\hat\Delta)\ge N(\delta_{j^\ast})$, so by \cref{thm:window} it
 finds $g>0$; in total at most $\frac{16}{3}N_0M^2+j^\ast+1$ iterations.
 
-\paragraph{Claim 2 (the hopeless test is sound)} is \cref{thm:futility}.
-
-\paragraph{Claim 3 (smoothing).}
+\paragraph{Smoothing.}
 \begin{theorem}\label{thm:smooth}
 For one hidden layer, let $g_\mu$ replace $|v|$ by the Huber function $H_\mu$, $D=\sum_ir_i/2$, and
 $R\ge\|\beta_0-\beta^\ast\|$ for a maximizer $\beta^\ast$ of $g$. For a fixed horizon $k$, Tseng's method on $g_\mu$
@@ -600,8 +599,8 @@ $256\times4$; the hardest sets run out of GPU memory for every method.
 \begin{itemize}
   \item \textbf{Aim at the target with a roof.} A roof of cuts aimed at a positive target fixes both wastes: more
   provable pieces are proved, and hopeless pieces stop after about 3 tries, with a proof.
-  \item \textbf{A target alone is not enough.} Polyak (one cut) stalls at target $0$ and zigzags otherwise; the
-  proposal's Polyak claim is false, and the corrected window theorem is tight. Smoothing has a better
+  \item \textbf{A target alone is not enough.} Polyak (one cut) stalls at target $0$ and zigzags otherwise;
+  it reaches $g>0$ only for targets in a window, and the window theorem is tight. Smoothing has a better
   worst-case rate but no practical gain.
   \item \textbf{Headroom, not concavity, explains the gain.} Where Adam stops short, \tool{} wins; where Adam is
   already optimal, \tool{} ties at 1.13--1.31$\times$ the time.
