@@ -1,0 +1,20 @@
+date: 2026-11-05T23:02:42-05:00
+host: Sushi
+device: cpu
+clone: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN
+clone_commit: b58d83ccb32469fc7ae9304fa1d33568ea76b00e
+clone_dirty: 0 changed paths
+auto_LiRPA_submodule_commit: e3930353a3589f7d10879f1e71223d1eefb57196
+config: /storage/nguyenho/optimization/baselines/abcrown_stock/mnistfc_bab_variant.yaml
+config_sha256: fc8f0f58d5f04ffe7067069b0cf14912c95d7c001fcb093a8e9e63d1b4d67c11
+PYTHONPATH: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/auto_LiRPA:/storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/complete_verifier:/storage/nguyenho/optimization/baselines/abcrown_stock/pyshim
+  return torch._C._cuda_getDeviceCount() > 0
+python: 3.11.14 /home/nguyenho/miniconda3/envs/abcrown26/bin/python
+auto_LiRPA_file: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/complete_verifier/auto_LiRPA/__init__.py
+auto_LiRPA_realpath: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/auto_LiRPA/auto_LiRPA/__init__.py
+auto_LiRPA_version: 0.8.0
+vnnlib_file: /storage/nguyenho/optimization/baselines/abcrown_stock/pyshim/vnnlib/__init__.py
+torch: 2.8.0+cu128 cuda_build: 12.8 cuda_available: False num_threads: 64
+gurobipy: 12.0.0
+nvidia-smi:
+  No devices were found

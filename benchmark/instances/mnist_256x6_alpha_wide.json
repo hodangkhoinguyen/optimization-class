@@ -1,0 +1,152 @@
+[
+ {
+  "name": "prop_7_0.03_y0",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_7_0.03.vnnlib",
+  "t": 5,
+  "j": 0,
+  "root_lb": -0.018984198759917414,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_7_0.03_y2",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_7_0.03.vnnlib",
+  "t": 5,
+  "j": 2,
+  "root_lb": -0.07969552727131794,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_7_0.03_y3",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_7_0.03.vnnlib",
+  "t": 5,
+  "j": 3,
+  "root_lb": -0.12082865514163414,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_7_0.03_y6",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_7_0.03.vnnlib",
+  "t": 5,
+  "j": 6,
+  "root_lb": -0.1066015473253636,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_7_0.03_y7",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_7_0.03.vnnlib",
+  "t": 5,
+  "j": 7,
+  "root_lb": -0.015261512086050323,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_7_0.03_y8",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_7_0.03.vnnlib",
+  "t": 5,
+  "j": 8,
+  "root_lb": -0.17310514910538174,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y1",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 1,
+  "root_lb": -14.517232519055115,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y2",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 2,
+  "root_lb": -14.776942935025868,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y3",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 3,
+  "root_lb": -14.148032676626823,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y4",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 4,
+  "root_lb": -12.948462955375671,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y5",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 5,
+  "root_lb": -14.01537717650209,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y6",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 6,
+  "root_lb": -15.243801396740333,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y7",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 7,
+  "root_lb": -13.665437435875184,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y8",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 8,
+  "root_lb": -14.848849843748578,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ },
+ {
+  "name": "prop_3_0.05_y9",
+  "onnx": "onnx/mnist-net_256x6.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 9,
+  "root_lb": -15.27986479889491,
+  "benchmark": "mnist_fc",
+  "interm": "alpha"
+ }
+]

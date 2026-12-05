@@ -1,0 +1,42 @@
+[
+ {
+  "name": "cifar_deep_kw-img1052-eps0.010718954248366015_y8",
+  "onnx": "onnx/cifar_deep_kw.onnx",
+  "vnnlib": "vnnlib/cifar_deep_kw-img1052-eps0.010718954248366015.vnnlib",
+  "t": 0,
+  "j": 8,
+  "root_lb": -0.13952159068173436,
+  "benchmark": "oval21",
+  "interm": "crown"
+ },
+ {
+  "name": "cifar_deep_kw-img4168-eps0.03150326797385621_y8",
+  "onnx": "onnx/cifar_deep_kw.onnx",
+  "vnnlib": "vnnlib/cifar_deep_kw-img4168-eps0.03150326797385621.vnnlib",
+  "t": 9,
+  "j": 8,
+  "root_lb": -1.671895278699845,
+  "benchmark": "oval21",
+  "interm": "crown"
+ },
+ {
+  "name": "cifar_deep_kw-img9931-eps0.02496732026143791_y8",
+  "onnx": "onnx/cifar_deep_kw.onnx",
+  "vnnlib": "vnnlib/cifar_deep_kw-img9931-eps0.02496732026143791.vnnlib",
+  "t": 0,
+  "j": 8,
+  "root_lb": -0.9999526962913512,
+  "benchmark": "oval21",
+  "interm": "crown"
+ },
+ {
+  "name": "cifar_deep_kw-img4510-eps0.028235294117647063_y2",
+  "onnx": "onnx/cifar_deep_kw.onnx",
+  "vnnlib": "vnnlib/cifar_deep_kw-img4510-eps0.028235294117647063.vnnlib",
+  "t": 0,
+  "j": 2,
+  "root_lb": -0.2989131899877895,
+  "benchmark": "oval21",
+  "interm": "crown"
+ }
+]

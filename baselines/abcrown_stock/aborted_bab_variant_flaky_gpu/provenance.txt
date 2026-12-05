@@ -1,0 +1,39 @@
+date: 2026-11-05T23:01:55-05:00
+host: Sushi
+device: cuda
+clone: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN
+clone_commit: b58d83ccb32469fc7ae9304fa1d33568ea76b00e
+clone_dirty: 0 changed paths
+auto_LiRPA_submodule_commit: e3930353a3589f7d10879f1e71223d1eefb57196
+config: /storage/nguyenho/optimization/baselines/abcrown_stock/mnistfc_bab_variant.yaml
+config_sha256: fc8f0f58d5f04ffe7067069b0cf14912c95d7c001fcb093a8e9e63d1b4d67c11
+PYTHONPATH: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/auto_LiRPA:/storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/complete_verifier:/storage/nguyenho/optimization/baselines/abcrown_stock/pyshim
+  return torch._C._cuda_getDeviceCount() > 0
+python: 3.11.14 /home/nguyenho/miniconda3/envs/abcrown26/bin/python
+auto_LiRPA_file: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/complete_verifier/auto_LiRPA/__init__.py
+auto_LiRPA_realpath: /storage/nguyenho/optimization/baselines/upstream/alpha-beta-CROWN/auto_LiRPA/auto_LiRPA/__init__.py
+auto_LiRPA_version: 0.8.0
+vnnlib_file: /storage/nguyenho/optimization/baselines/abcrown_stock/pyshim/vnnlib/__init__.py
+torch: 2.8.0+cu128 cuda_build: 12.8 cuda_available: False num_threads: 64
+gurobipy: 12.0.0
+nvidia-smi:
+  Thu Nov  5 23:01:58 2026       
+  +-----------------------------------------------------------------------------------------+
+  | NVIDIA-SMI 580.65.06              Driver Version: 580.65.06      CUDA Version: 13.0     |
+  +-----------------------------------------+------------------------+----------------------+
+  | GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+  | Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+  |                                         |                        |               MIG M. |
+  |=========================================+========================+======================|
+  |   0  NVIDIA GeForce RTX 5090        Off |   00000000:41:00.0 Off |                  N/A |
+  | 43%   29C    P0             49W /  600W |       0MiB /  32607MiB |      3%      Default |
+  |                                         |                        |                  N/A |
+  +-----------------------------------------+------------------------+----------------------+
+  
+  +-----------------------------------------------------------------------------------------+
+  | Processes:                                                                              |
+  |  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+  |        ID   ID                                                               Usage      |
+  |=========================================================================================|
+  |  No running processes found                                                             |
+  +-----------------------------------------------------------------------------------------+

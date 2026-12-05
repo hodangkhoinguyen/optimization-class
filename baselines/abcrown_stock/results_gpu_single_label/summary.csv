@@ -1,0 +1,5 @@
+csv_row,instance,network,property,device,result,abcrown_status,abcrown_time_s,wall_time_s,timeout_s,mip_refine_ran,bab_domains_visited,exit_code
+0,mnist-net_256x2__prop_12_0.05_y0,mnist-net_256x2,prop_12_0.05_y0,cuda,timeout,unknown,120.52,124.50,120,False,515940,0
+1,mnist-net_256x2__prop_5_0.05_y2,mnist-net_256x2,prop_5_0.05_y2,cuda,verified,safe,6.27,10.09,120,False,1600,0
+2,mnist-net_256x2__prop_12_0.03_y0,mnist-net_256x2,prop_12_0.03_y0,cuda,timeout,unknown,131.25,135.22,120,False,517072,0
+3,mnist-net_256x2__prop_5_0.05_y9,mnist-net_256x2,prop_5_0.05_y9,cuda,verified,safe,5.97,9.88,120,False,1024,0

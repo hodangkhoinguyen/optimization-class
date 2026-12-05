@@ -1,0 +1,352 @@
+[
+ {
+  "name": "cifar10-set_cifar10-img66_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img66.vnnlib",
+  "t": 2,
+  "j": 6,
+  "root_lb": -1.255282326115034,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img100_y9",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img100.vnnlib",
+  "t": 1,
+  "j": 9,
+  "root_lb": -0.6351092231535849,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img126_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img126.vnnlib",
+  "t": 4,
+  "j": 2,
+  "root_lb": -1.4024773957459211,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img126_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img126.vnnlib",
+  "t": 4,
+  "j": 6,
+  "root_lb": -1.1731361389150838,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img135_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img135.vnnlib",
+  "t": 0,
+  "j": 2,
+  "root_lb": -1.1789205096096507,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img135_y5",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img135.vnnlib",
+  "t": 0,
+  "j": 5,
+  "root_lb": -1.5298215818625645,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img135_y7",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img135.vnnlib",
+  "t": 0,
+  "j": 7,
+  "root_lb": -1.2976444522338544,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img166_y4",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img166.vnnlib",
+  "t": 2,
+  "j": 4,
+  "root_lb": -1.220203788885456,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img166_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img166.vnnlib",
+  "t": 2,
+  "j": 6,
+  "root_lb": -0.9666219094290925,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img206_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img206.vnnlib",
+  "t": 6,
+  "j": 2,
+  "root_lb": -1.1433677839486027,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img244_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img244.vnnlib",
+  "t": 6,
+  "j": 2,
+  "root_lb": -1.1277327259949428,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img244_y4",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img244.vnnlib",
+  "t": 6,
+  "j": 4,
+  "root_lb": -1.4039256760283971,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img292_y0",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img292.vnnlib",
+  "t": 6,
+  "j": 0,
+  "root_lb": -0.7590274251827135,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img292_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img292.vnnlib",
+  "t": 6,
+  "j": 2,
+  "root_lb": -1.1889616478722433,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img328_y0",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img328.vnnlib",
+  "t": 7,
+  "j": 0,
+  "root_lb": -0.6124973546287358,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img328_y3",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img328.vnnlib",
+  "t": 7,
+  "j": 3,
+  "root_lb": -1.1443837572072142,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img328_y5",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img328.vnnlib",
+  "t": 7,
+  "j": 5,
+  "root_lb": -1.1751246686813888,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img328_y9",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img328.vnnlib",
+  "t": 7,
+  "j": 9,
+  "root_lb": -1.5864486063782375,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img332_y0",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img332.vnnlib",
+  "t": 3,
+  "j": 0,
+  "root_lb": -1.579076138986625,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img332_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img332.vnnlib",
+  "t": 3,
+  "j": 2,
+  "root_lb": -1.1573849148420254,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img332_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img332.vnnlib",
+  "t": 3,
+  "j": 6,
+  "root_lb": -1.3410016007417631,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img339_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img339.vnnlib",
+  "t": 4,
+  "j": 6,
+  "root_lb": -1.1228732040263618,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img340_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img340.vnnlib",
+  "t": 0,
+  "j": 2,
+  "root_lb": -1.6611663688696434,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img340_y4",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img340.vnnlib",
+  "t": 0,
+  "j": 4,
+  "root_lb": -0.8703869424594547,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img340_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img340.vnnlib",
+  "t": 0,
+  "j": 6,
+  "root_lb": -0.9529601815057774,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img386_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img386.vnnlib",
+  "t": 2,
+  "j": 6,
+  "root_lb": -0.6943766558528197,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y0",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 0,
+  "root_lb": -2.65954677059358,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y1",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 1,
+  "root_lb": -2.735593473391306,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y2",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 2,
+  "root_lb": -1.9815102712754982,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y3",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 3,
+  "root_lb": -1.463317828829438,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y5",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 5,
+  "root_lb": -1.442959889588126,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y6",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 6,
+  "root_lb": -2.168967946233918,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y7",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 7,
+  "root_lb": -1.5360661205637371,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y8",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 8,
+  "root_lb": -2.4997351041677116,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "cifar10-set_cifar10-img440_y9",
+  "onnx": "./onnx/cifar10-set.onnx",
+  "vnnlib": "vnnlib/cifar10-img440.vnnlib",
+  "t": 4,
+  "j": 9,
+  "root_lb": -2.3996776164856786,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ }
+]

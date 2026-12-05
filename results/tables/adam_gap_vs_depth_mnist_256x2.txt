@@ -1,0 +1,7 @@
+Closable pieces (finite optimum g* > 0, not safe at start), mnist 256x2 test split, 20 evaluations.
+gap = (g* - best g) / (g* - g(start)): 0 = reached the optimum, 1 = no progress.
+  splits    n  Adam closed  xlevel closed  Adam median gap  xlevel median gap
+  0-3       8      8/8            8/8                0.124              0.045
+  4-7      31     22/31          31/31               0.513              0.343
+  8-11     55     20/55          53/55               0.508              0.218
+ 12-99      9      6/9            8/9                0.412              0.292

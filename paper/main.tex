@@ -1,0 +1,592 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{subcaption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\X}{\mathcal{X}}
+\newcommand{\gs}{g^{\star}}
+\newcommand{\bh}{\hat\beta}
+\newcommand{\xl}{\textsc{xlevel}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+% colors shared with the talk slides and the result figures
+\definecolor{okgreen}{HTML}{2E7D32}
+\definecolor{badred}{HTML}{C62828}
+\definecolor{infoblue}{HTML}{1F5FA8}
+\definecolor{gmugold}{HTML}{FFCC33}
+\definecolor{gmudarkgold}{HTML}{A67C00}
+\definecolor{cadamlong}{HTML}{4C6A8A}
+\definecolor{cxl}{HTML}{D1495B}
+\tikzset{
+  neuron/.style={circle,draw,minimum size=7mm,inner sep=0pt,font=\small},
+  inputn/.style={neuron,fill=green!20},
+  hiddenn/.style={neuron,fill=blue!15},
+  outputn/.style={neuron,fill=red!15},
+  edge/.style={-{Stealth[length=1.5mm]},black!60},
+  w/.style={font=\scriptsize,fill=white,inner sep=0.5pt},
+  bias/.style={font=\scriptsize,text=blue!55!black,inner sep=1pt},
+}
+
+
+\begin{document}
+
+%======================================================================
+% Cover page
+%======================================================================
+\begin{center}
+  {\LARGE Target-Aware Optimization for\\[0.2em] Neural Network Verification\par}
+  \vspace{0.6em}
+  {\large Nguyen Ho}\\[0.2em]
+  {\small CS 690 Large-Scale Optimization for Machine Learning, Fall 2026}
+\end{center}
+\thispagestyle{empty}
+
+\paragraph{Executive summary.}
+Branch-and-bound verifiers split the input region into millions of \emph{pieces}. On each piece they choose
+Lagrange multipliers $\beta\ge0$ so that a lower bound $g(\beta)$ becomes positive, which proves the piece safe.
+They do this with about 20 Adam steps, which ignores that only $g>0$ is needed. Two kinds of work are wasted:
+provable pieces are missed, and hopeless pieces get all 20 steps.
+
+\emph{Approach.} Each evaluation of $g$ gives a \emph{cut}, a line that lies above $g$; together the cuts form
+a \emph{roof} over $g$. Our method, \xl{}, moves to the closest $\beta$ where the roof reaches a positive target, and stops as soon as the roof is below $0$ everywhere (the piece is then provably hopeless). We also
+test the proposal's Polyak and smoothing methods; the Polyak claim is false as stated, and we prove the
+corrected version.
+
+\emph{Findings.} (i) On the same pieces, \xl{} proves 3--9$\times$ more pieces than Adam on the MNIST networks
+and ties elsewhere (\cref{fig:cover}). (ii) It stops 99.7\% of hopeless pieces after 3.1 tries, with no false
+stop. (iii) On MNIST $256\times2$ it solves 54/54 instances in 105\,s; Adam solves 42 in about 745\,s, and
+Adam with 100 steps solves 52 and is 3.3$\times$ slower. (iv) The gain is explained by how far Adam stops from
+the best $\beta$ (its \emph{headroom}), not by concavity.
+
+\vspace{0.5em}
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/pieces_closed.pdf}
+  \captionof{figure}{Fraction of pieces proved by each optimizer on the \emph{same} pieces, sampled from real
+  runs on ten networks. \xl{} gains where Adam stops far from the best $\beta$ (left four) and ties elsewhere.}
+  \label{fig:cover}
+\end{minipage}
+
+\newpage
+\setcounter{page}{1}
+
+%======================================================================
+\section{Introduction}
+%======================================================================
+
+A verifier proves that a neural network satisfies a property for \emph{every} input in a region $\X$, or finds
+a counterexample. We write the property as a margin $f(x)$; it holds iff $\min_{x\in\X}f(x)>0$. Computing this
+minimum exactly is NP-hard because every ReLU has two cases.
+
+\paragraph{Running example.} In the network of \cref{fig:toy}(a), $z_1=x_1+x_2+1$, $z_2=x_1-x_2+3$,
+$h_j=\max(0,z_j)$, and on $\X=[-1,1]^2$ we want $f=y_1-y_2=1.5h_1-0.5h_2+2.5>0$. The true minimum is $0.5$, at
+$(0,-1)$.
+
+\emph{Bound propagation.} Over the box, $z_2\in[1,5]$, so $h_2=z_2$ is linear; $z_1\in[-1,3]$, so $h_1$ is
+\emph{unstable}. It is replaced by a lower line ($h_1\ge z_1$ or $h_1\ge0$)~\citep{zhang2018crown}, giving
+lower bounds $-0.5$ and $0$. Neither is positive: unknown.
+
+\emph{Branch and bound.} Split $h_1$: piece A ($z_1\ge0$, $f=x_1+2x_2+2.5$) and piece B ($z_1\le0$,
+$f=1-0.5x_1+0.5x_2$), written $\sigma_1z_1\ge0$ with $\sigma_1=\pm1$. The bounds are again $-0.5$ and $0$,
+because bound propagation minimizes over the whole box: A's bound comes from $(-1,-1)$, which lies in B, and
+B's from $(1,-1)$, which lies in A (\cref{fig:toy}(b)).
+
+\emph{Lagrange multipliers.} Minimize over the box the Lagrangian $L(x,\beta)=f(x)-\sum_j\beta_j\sigma_jz_j(x)$
+with $\beta\ge0$. The extra term raises $f$ outside the piece and lowers it inside, so
+\[
+  g(\beta)=\min_{x\in\text{box}}L(x,\beta)\le\min_{x\in\text{piece}}f(x)\quad\text{for every }\beta\ge0 .
+\]
+This is the $\beta$-CROWN bound~\citep{wang2021beta}. On A, $g_A(\beta)=2.5-\beta-|1-\beta|-|2-\beta|$, positive
+for $\beta\in(0.5,1.5)$ and equal to $0.5$ at $\beta=1$ (\cref{fig:toy}(c)). On B,
+$g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$. Both pieces close: proved.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[b]{0.34\linewidth}\centering
+    \begin{tikzpicture}[x=1.5cm,y=1.05cm]
+      \node[inputn]  (x1) at (0, 0.6) {$x_1$};
+      \node[inputn]  (x2) at (0,-0.6) {$x_2$};
+      \node[hiddenn,label={[bias]above:$+1$}] (h1) at (1.2, 0.6) {$h_1$};
+      \node[hiddenn,label={[bias]below:$+3$}] (h2) at (1.2,-0.6) {$h_2$};
+      \node[outputn,label={[bias]above:$+2.5$}] (y1) at (2.4, 0.6) {$y_1$};
+      \node[outputn,label={[bias]below:$0$}]    (y2) at (2.4,-0.6) {$y_2$};
+      \draw[edge] (x1) -- node[w,pos=0.4,above=1pt] {$1$}  (h1);
+      \draw[edge] (x2) -- node[w,pos=0.72]          {$1$}  (h1);
+      \draw[edge] (x1) -- node[w,pos=0.72]          {$1$}  (h2);
+      \draw[edge] (x2) -- node[w,pos=0.4,below=1pt] {$-1$} (h2);
+      \draw[edge] (h1) -- node[w,above=1pt] {$1.5$} (y1);
+      \draw[edge] (h2) -- node[w,below=1pt] {$0.5$} (y2);
+      \draw[edge] (h1) -- node[w,pos=0.72] {$0$} (y2);
+      \draw[edge] (h2) -- node[w,pos=0.72] {$0$} (y1);
+    \end{tikzpicture}
+    \caption{The network.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.28\linewidth}\centering
+    \begin{tikzpicture}[x=1cm,y=1cm]
+      \fill[infoblue!14] (0,1.3) -- (1.3,0) -- (2.6,0) -- (2.6,2.6) -- (0,2.6) -- cycle;
+      \fill[gmugold!25] (0,0) -- (0,1.3) -- (1.3,0) -- cycle;
+      \draw[black!60] (0,0) rectangle (2.6,2.6);
+      \draw[thick,black!75] (0,1.3) -- (1.3,0);
+      \node[font=\scriptsize] at (1.65,1.75) {\textbf{A}: $z_1\ge0$};
+      \node[font=\scriptsize] at (0.42,0.42) {\textbf{B}};
+      \fill[badred] (0,0) circle (2.2pt);
+      \fill[badred] (2.6,0) circle (2.2pt);
+      \fill[okgreen!45!black] (1.3,0) circle (2.2pt);
+      \node[font=\tiny,text=badred,anchor=north,align=center] at (-0.15,-0.1) {A's bound\\$-0.5$};
+      \node[font=\tiny,text=okgreen!40!black,anchor=north,align=center] at (1.3,-0.1) {true min\\$0.5$};
+      \node[font=\tiny,text=badred,anchor=north,align=center] at (2.75,-0.1) {B's bound\\$0$};
+      \node[font=\tiny,left] at (0,2.6) {$1$};
+      \node[font=\scriptsize,left] at (-0.05,1.3) {$x_2$};
+    \end{tikzpicture}
+    \caption{Pieces; bounds come from the wrong piece.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.34\linewidth}\centering
+    \begin{tikzpicture}[x=1.55cm,y=1.25cm]
+      \fill[okgreen!15] (0.5,0) rectangle (1.5,0.62);
+      \draw[-{Stealth[length=1.2mm]},black!60] (0,-1.15) -- (0,0.75) node[left,font=\scriptsize,text=black] {$g_A(\beta)$};
+      \draw[-{Stealth[length=1.2mm]},black!60] (0,0) -- (2.35,0) node[right,font=\scriptsize,text=black] {$\beta$};
+      \draw[very thick,black!80,line join=round] (0,-0.5) -- (1,0.5) -- (2,-0.5) -- (2.2,-1.1);
+      \foreach \b in {1,2} {\draw[black!50] (\b,-0.03) -- (\b,0.03); \node[font=\scriptsize,below] at (\b,-0.03) {$\b$};}
+      \node[left,font=\scriptsize] at (0,0) {$0$};
+      \node[left,font=\scriptsize] at (0,-0.5) {$-0.5$};
+      \fill (1,0.5) circle (1.6pt) node[above right,font=\scriptsize] {$0.5$};
+      \node[font=\scriptsize,text=okgreen!50!black,align=center] at (1.0,-0.75) {$\beta\in(0.5,1.5)$\\closes A};
+    \end{tikzpicture}
+    \caption{The dual function on piece A.}
+  \end{subfigure}
+  \caption{Running example. (a) A $2\to2\to2$ ReLU network; the property is $f=y_1-y_2>0$ on
+  $[-1,1]^2$. (b) Splitting the unstable neuron $h_1$ gives pieces A and B; minimizing over the whole box,
+  A's bound is attained in B and B's bound in A. (c) With a Lagrange multiplier $\beta$, the bound on A
+  becomes $g_A(\beta)$, which is positive exactly for $\beta\in(0.5,1.5)$.}
+  \label{fig:toy}
+\end{figure}
+
+\paragraph{The problem.} In real networks $\beta$ has one entry per split, and $g$ is piecewise linear, not smooth.
+One try of $\beta$ costs one GPU pass and returns $g(\beta)$ and a slope. Any $\beta$ with $g>0$ is enough, so
+for each piece:
+\begin{equation}\label{eq:problem}
+  \text{find } \beta\ge 0 \text{ with } g(\beta)>0, \qquad\text{or show } \gs=\sup_{\beta\ge0}g(\beta)\le0 .
+\end{equation}
+A piece is \emph{closable} if $\gs>0$ and \emph{hopeless} otherwise. Verifiers process millions of pieces and
+afford about 20 tries each. $\alpha,\beta$-CROWN and NeuralSAT use Adam~\citep{kingma2015}, which moves uphill
+with a preset step size and uses the threshold only to stop. So closable pieces are missed (waste~1) and
+hopeless pieces use all 20 tries (waste~2).
+
+\paragraph{Related work.} $g$ is a Lagrangian dual function. Dual approaches to
+verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam;
+GCP-CROWN~\citep{zhang2022gcp} adds cuts to the \emph{relaxation}, not to $g$. Target-value steps are classical
+in operations research: Polyak's step~\citep{polyak1969}, Lagrangian relaxation in branch and
+bound~\citep{held1974,fisher1981}, and level bundle methods~\citep{lemarechal1995,kiwiel1995}. We bring the
+target into the verifier's inner loop.
+
+\paragraph{Contributions.} (1) A proof that $g$ is concave for two hidden layers (\cref{sec:structure}).
+(2) \xl{}, a target-aware level bundle method with a certificate for hopeless pieces, with proofs
+(\cref{sec:approach,sec:proofs}). (3) A counterexample to the proposal's Polyak claim, a corrected theorem, and
+an $O(1/k)$ rate for smoothing (\cref{sec:proposal}). (4) An evaluation on ten networks that explains when
+\xl{} helps (\cref{sec:experiments}).
+
+%======================================================================
+\section{Setting}\label{sec:structure}
+%======================================================================
+
+Hidden layers compute $z_i=W_ih_{i-1}+b_i$, $h_i=\mathrm{ReLU}(z_i)$, with $h_{-1}=x\in\X$; the margin $f$ is
+the output. A piece fixes signs $\sigma_j$ for split neurons $j\in S$, $F=\{x\in\X:\sigma_jz_j(x)\ge0,\ j\in S\}$,
+with bounds $l\le z\le u$. An unstable unsplit neuron ($l_k<0<u_k$) is relaxed by a lower line $\alpha_kz_k$ and
+the upper line $s_k(z_k-l_k)$, $s_k=u_k/(u_k-l_k)$. CROWN~\citep{zhang2018crown} bounds $L$ by a backward pass:
+a split neuron adds $-\beta_j\sigma_j$ to its coefficient, and an unstable neuron with coefficient $v_k$
+contributes
+\begin{equation}\label{eq:T}
+  T(v_k,z_k)=\min\{v_k\alpha_kz_k,\ v_ks_k(z_k-l_k)\}.
+\end{equation}
+Minimizing the result over the box gives $g(\beta)\le\min_Ff$ for every $\beta\ge0$, so any $\beta$ is sound;
+the optimizer only decides how many pieces close.
+
+\begin{proposition}[Concavity]\label{prop:concave}
+Let $j^\star$ be the deepest layer with a split. If at most one layer $i^\star<j^\star$ has unstable unsplit
+neurons and no layer below $i^\star$ has splits or unstable neurons, then $g$ is concave. This holds for every
+network with at most two hidden layers.
+\end{proposition}
+\begin{proof}
+Above $i^\star$ every neuron is split (affine in $\beta$) or stable (fixed), so the coefficient $v(\beta)$
+reaching layer $i^\star$ is affine in $\beta$, and below $i^\star$, $z_{i^\star}(x)$ is affine in $x$. For fixed
+$x$, $\ell(\beta,x)=a(x)+b(x)^\top\beta+\sum_kT(v_k(\beta),z_{i^\star,k}(x))$ is concave, since each $T$ is a
+minimum of two linear functions of $v$. So $g=\min_x\ell(\cdot,x)$ is concave. With two hidden layers,
+$j^\star\le1$ and $i^\star\le0$.
+\end{proof}
+Deeper networks are not covered; \cref{sec:why} shows violations there are rare and tiny. We compute the slope
+$s\in\partial g(\beta)$ by automatic differentiation with the relaxation side fixed by a detached mask;
+differentiating through clamps (as auto\_LiRPA does) can return an invalid supergradient (we found an error of
+$0.18$).
+
+%======================================================================
+\section{Approach}\label{sec:approach}
+%======================================================================
+
+All methods warm-start from the parent's $\beta$, use 20 tries per piece, and stop once $g>0$.
+
+\paragraph{Baseline.} Adam with learning-rate decay $0.98$, early stop after 10 steps without improvement, and
+the presets of $\alpha,\beta$-CROWN (lr $0.03$) and NeuralSAT (lr $0.1$)~\citep{code_abcrown,code_neuralsat}. A
+stronger Adam uses 100 steps and no early stop.
+
+\paragraph{Cuts and the roof.} Try $k$ gives $g_k=g(\beta_k)$ and a slope $s_k$. The \emph{cut}
+$c_k(\beta)=g_k+s_k^\top(\beta-\beta_k)$ lies above $g$ whenever $g$ is concave (proved for two hidden layers, \cref{prop:concave}), and all cuts
+together form a roof $\min_ic_i\ge g$. The roof shows where $g$ may reach $0$, and if it is below $0$ everywhere, the piece is hopeless.
+
+\paragraph{\xl{}.} Keep the newest $m=10$ cuts (a level bundle method~\citep{lemarechal1995}) and a target $t>0$
+(initially $|g_0|$). The next try is the closest point to the best $\beta$ so far where the roof reaches $t$:
+\[
+  \beta_{k+1}=\Pi_{Q}(\beta^{\rm best}),\qquad Q=\{\beta\ge0:\ c_i(\beta)\ge t\ \ \forall i\}.
+\]
+If the roof cannot reach $t$, lower $t$. There is no learning rate (\cref{fig:xlevel}, \cref{alg:xlevel}).
+
+\paragraph{Stop hopeless pieces.} If the roof's peak $U=\max_{\beta\ge0}\min_ic_i(\beta)$ is below $0$, no $\beta$
+can work (\cref{fig:futility}, \cref{thm:futility}); the piece is split at once. $U$ is a small LP. We use the
+test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to absorb float32 rounding.
+
+\newcommand{\xlbase}{%
+  \draw[black!40] (0,0) -- (5,0); \node[font=\scriptsize,left] at (0,0) {$0$};
+  \draw[cxl,dashed,thick] (0,0.25) -- (5,0.25) node[right,font=\scriptsize] {$t$};
+  \draw[thick,black!75,domain=0:5,smooth,samples=40] plot (\x,{0.5-0.25*(\x-3)^2});
+  \node[font=\scriptsize,text=black!70] at (4.55,-0.2) {$g$};}
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[b]{0.32\linewidth}\centering
+    \begin{tikzpicture}[x=0.85cm,y=0.78cm]
+      \clip (-0.4,-1.95) rectangle (5.4,1.4);
+      \xlbase
+      \draw[cadamlong,thick,dashed] (0,-1.75) -- (1.9,1.1) node[left,font=\scriptsize] {cut 1};
+      \fill[cadamlong] (0,-1.75) circle (2pt) node[right,font=\scriptsize,text=black] {try 1};
+      \fill[cxl] (1.333,0.25) circle (1.6pt);
+      \draw[-{Stealth[length=1.6mm]},cxl,thick] (0.15,-1.6) to[bend right=20] (1.25,-0.3);
+    \end{tikzpicture}
+    \caption{Try 1: $g<0$. Cut 1 reaches $t$ at $\beta\approx1.3$.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\linewidth}\centering
+    \begin{tikzpicture}[x=0.85cm,y=0.78cm]
+      \clip (-0.4,-1.95) rectangle (5.4,1.4);
+      \xlbase
+      \draw[cadamlong!45,dashed] (0,-1.75) -- (1.9,1.1);
+      \fill[cadamlong!45] (0,-1.75) circle (1.6pt);
+      \draw[cadamlong,thick,dashed] (0.6,-0.805) -- (3.0,1.194) node[left,font=\scriptsize] {cut 2};
+      \fill[cadamlong] (1.333,-0.194) circle (2pt) node[below right,font=\scriptsize,text=black] {try 2};
+      \fill[cxl] (1.867,0.25) circle (1.6pt);
+      \draw[-{Stealth[length=1.6mm]},cxl,thick] (1.4,-0.32) to[bend right=35] (1.85,0.08);
+    \end{tikzpicture}
+    \caption{Try 2: still $g<0$. The roof reaches $t$ at $\beta\approx1.9$.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\linewidth}\centering
+    \begin{tikzpicture}[x=0.85cm,y=0.78cm]
+      \clip (-0.4,-1.95) rectangle (5.4,1.4);
+      \xlbase
+      \draw[cadamlong!45,dashed] (0,-1.75) -- (1.9,1.1);
+      \draw[cadamlong!45,dashed] (0.6,-0.805) -- (3.0,1.194);
+      \fill[cadamlong!45] (0,-1.75) circle (1.6pt);
+      \fill[cadamlong!45] (1.333,-0.194) circle (1.6pt);
+      \fill[okgreen!45!black] (1.867,0.179) circle (2.2pt) node[above left,font=\scriptsize,text=okgreen!40!black] {try 3};
+    \end{tikzpicture}
+    \caption{Try 3: $g>0$. The piece is proved.}
+  \end{subfigure}
+  \caption{\xl{} on a smooth one-dimensional illustration. Solid: $g$; dashed blue: cuts; dashed red: the
+  positive target $t$. Each try adds a cut, the roof gets closer to $g$, and the next try is the
+  closest point where the roof reaches $t$.}
+  \label{fig:xlevel}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[x=0.95cm,y=1.55cm]
+    \clip (-0.5,-1.85) rectangle (5.9,0.65);
+    \draw[black!40] (0,0) -- (5,0); \node[font=\scriptsize,left] at (0,0) {$0$};
+    \draw[thick,black!75,domain=0.4:4.6,smooth,samples=40] plot (\x,{-0.4-0.3*(\x-2.5)^2});
+    \node[font=\scriptsize,text=black!70] at (4.75,-1.35) {$g$};
+    \draw[cadamlong,thick,dashed] (0.4,-1.216) -- (2.5,-0.208) -- (4.6,-1.216);
+    \fill[cadamlong] (1.7,-0.592) circle (2pt) node[left=3pt,font=\scriptsize,text=black] {try 1};
+    \fill[cadamlong] (3.3,-0.592) circle (2pt) node[right=3pt,font=\scriptsize,text=black] {try 2};
+    \fill[badred] (2.5,-0.208) circle (2pt);
+    \draw[badred,-{Stealth[length=1.4mm]}] (3.55,0.38) -- (2.6,-0.15);
+    \node[font=\scriptsize,text=badred,anchor=west] at (3.55,0.4) {roof peak $<0$};
+    \node[font=\scriptsize,text=cadamlong,anchor=east] at (1.25,-0.75) {roof};
+  \end{tikzpicture}
+  \caption{Futility certificate. After two tries, the roof formed by the two cuts (dashed) peaks below $0$;
+  since the roof lies above $g$, no $\beta$ can make $g$ positive, and the piece is split at once.}
+  \label{fig:futility}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{\xl{} (one piece; run batched on the GPU for thousands of pieces at once)}\label{alg:xlevel}
+\begin{algorithmic}[1]
+\Require warm start $\beta_0\ge0$, threshold $\tau=0$, budget $K=20$, bundle size $m=10$, $\delta=1$, level ratio $\lambda=0.5$, flag \textsc{concave} from \cref{prop:concave}
+\State evaluate $g_0,s_0$; \quad $t\gets\tau+\delta|g_0-\tau|$; \quad $\beta^{\rm best}\gets\beta_0$
+\For{$k=0,1,\dots,K-1$}
+  \If{$g_k\ge\tau+\epsilon$} \Return \textsc{closed} \EndIf
+  \State add cut $c_k$ to the bundle $\mathcal B$ (keep the newest $m$); update $\beta^{\rm best}$
+  \State $U\gets\max_{\beta\ge0}\min_{i\in\mathcal B_3}c_i(\beta)$ \Comment{roof peak, newest 3 cuts; exact, on GPU}
+  \If{\textsc{concave} and $U+\text{margin}<\tau$} \Return \textsc{hopeless} \Comment{\cref{thm:futility}}\EndIf
+  \If{$U<t$} $t\gets\tau+\lambda(U-\tau)^+$ \Comment{lower the target}\EndIf
+  \State $\beta_{k+1}\gets\Pi_{Q}(\beta^{\rm best})$, \ $Q=\{\beta\ge0:\ c_i(\beta)\ge t\ \forall i\in\mathcal B\}$ \Comment{exact projection}
+  \State evaluate $g_{k+1},s_{k+1}$
+\EndFor
+\State \Return best bound found
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Design choices.} (i) The projection onto $Q$ (at most 10 half-spaces and $\beta\ge0$) is solved
+exactly by Newton's method on its dual; projecting onto the cuts and then clipping closed 0.71 of closable pieces
+instead of 0.95. (ii) Projecting the best point rather than the latest one, as in proximal level
+methods~\citep{kiwiel1995}, was needed on deep leaves. (iii) Adam and \xl{} evaluate $g$ with the same compiled
+CUDA graph.
+
+\paragraph{The proposal's methods.} \emph{Polyak:} $\beta_{k+1}=\Pi_{\R_+}\big(\beta_k+\tfrac{(t-g_k)^+}{\|s_k\|^2}s_k\big)$,
+$t=\tau+\delta$: a single cut, with clipping to $\beta\ge0$ instead of exact projection. \emph{Smoothing:} for one hidden layer,
+$g=c+q^\top\beta-\sum_ir_i|a_i+P_i^\top\beta|$ (the form of $g_A$); replace $|\cdot|$ by a Huber function and use
+Tseng's accelerated gradient~\citep{nesterov2005,tseng2008}.
+
+%======================================================================
+\section{Proofs}\label{sec:proofs}
+%======================================================================
+
+\begin{assumption}\label{ass:main}
+(A1) $g$ is concave on $B=\R^n_+$; (A2) $s_k\in\partial g(\beta_k)$, $\|s_k\|\le G$; (A3) exact arithmetic.
+\end{assumption}
+\begin{lemma}\label{lem:cut}
+Under (A1)--(A2), $g\le c_k$ on $B$, so $g\le\min_{i\in I}c_i$ for any set of cuts $I$.
+\end{lemma}
+This is the definition of a supergradient.
+
+\begin{theorem}[Hopeless certificate]\label{thm:futility}
+Under (A1)--(A2), if $U_I=\sup_{\beta\in B}\min_{i\in I}c_i(\beta)<0$, then $\gs<0$. For one cut,
+$U=g_k-s_k^\top\beta_k$ if $s_k\le0$ and $+\infty$ otherwise.
+\end{theorem}
+\begin{proof}
+By \cref{lem:cut}, $g(\beta)\le\min_ic_i(\beta)\le U_I$ for all $\beta\in B$. For one cut,
+$\sup_{\beta\ge0}s_k^\top\beta$ is $0$ if $s_k\le0$ and $+\infty$ otherwise.
+\end{proof}
+A wrong stop could only cause extra splitting, never an unsound result.
+
+\begin{theorem}[Level step]\label{thm:level}
+Under \cref{ass:main}, let $\beta_{k+1}=\Pi_{Q_k}(\beta_k)$ with $Q_k=\{\beta\in B:c_i(\beta)\ge t,\ i\in\mathcal B_k\}$,
+$c_k\in\mathcal B_k$, $t=\delta>0$. If $g(\bh)\ge t$ for some $\bh\in B$, at most $G^2\|\beta_0-\bh\|^2/\delta^2$
+iterations have $g_k\le0$.
+\end{theorem}
+\begin{proof}
+By \cref{lem:cut}, $\bh\in Q_k$, so the projection gives $\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-\|\beta_{k+1}-\beta_k\|^2$.
+$Q_k$ lies in $\{c_k\ge t\}$, at distance $(t-g_k)/\|s_k\|\ge\delta/G$ from $\beta_k$ when $g_k\le0$. Each such
+step lowers $\|\beta-\bh\|^2$ by at least $\delta^2/G^2$.
+\end{proof}
+Not covered: our best-point center, the 10-cut truncation, and target resets (each restarts the count). On
+pieces without the concavity guarantee the set $Q$ can be empty; the step then has no guarantee.
+
+\subsection{The proposal's claims}\label{sec:proposal}
+
+\paragraph{Claim 1 (Polyak reaches $g>0$ whenever possible) is false.}
+\begin{example}\label{ex:stall}
+$g(\beta)=1-|\beta-2|$, $\beta_0=0$, $t=0$: $\beta_1=1$ with $g_1=0$, after which the step is $0$ forever,
+although $\gs=1$.
+\end{example}
+\begin{example}\label{ex:oscillate}
+$g(\beta)=\mu-|\beta-b|$ with $\mu>0$, $t=\delta\ge2\mu$, $b\ge\delta-\mu$, and $\beta_0=b-(\delta-\mu)$: the iterates
+alternate between $b\pm(\delta-\mu)$, where $g=2\mu-\delta\le0$, although $\gs=\mu>0$. (A roof of both cuts peaks at $\mu<t$, so \xl{} would lower $t$.)
+\end{example}
+
+\begin{theorem}[Target window]\label{thm:window}
+Under \cref{ass:main}, let $\hat\Delta=g(\bh)>0$ and $t=\delta\in(0,2\hat\Delta)$. Then at most
+$N(\delta)=G^2\|\beta_0-\bh\|^2/\big(\delta(2\hat\Delta-\delta)\big)$ Polyak iterations have $g_k\le0$. The window is
+tight: \cref{ex:stall} is $\delta=0$ and \cref{ex:oscillate} is $\delta\ge2\hat\Delta$.
+\end{theorem}
+\begin{proof}
+With $\eta_k=(t-g_k)/\|s_k\|^2$ and nonexpansive projection,
+$\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-2\eta_ks_k^\top(\bh-\beta_k)+\eta_k^2\|s_k\|^2$. By \cref{lem:cut},
+$s_k^\top(\bh-\beta_k)\ge\hat\Delta-g_k>0$ (so $s_k\ne0$), and the distance drops by $(t-g_k)(2\hat\Delta-g_k-t)/\|s_k\|^2\ge\delta(2\hat\Delta-\delta)/G^2$
+whenever $g_k\le0$.
+\end{proof}
+Without knowing $\gs$, use restarted phases $j=0,1,\dots$ from $\beta_0$ with $\delta_j=\delta_02^{-j}$ and
+$N_j=\lfloor N_04^j\rfloor+1$ iterations. With $R=\|\beta_0-\bh\|$ and
+$M=\max\{\delta_0/\hat\Delta,\,G^2R^2/(N_0\delta_0\hat\Delta),\,1\}$, phase $j^\ast=\lceil\log_2M\rceil$ has
+$\delta_{j^\ast}\le\hat\Delta$ and $N_{j^\ast}>G^2R^2/(\delta_{j^\ast}\hat\Delta)\ge N(\delta_{j^\ast})$, so by \cref{thm:window} it
+finds $g>0$; in total at most $\frac{16}{3}N_0M^2+j^\ast+1$ iterations.
+
+\paragraph{Claim 2 (the hopeless test is sound)} is \cref{thm:futility}.
+
+\paragraph{Claim 3 (smoothing).}
+\begin{theorem}\label{thm:smooth}
+For one hidden layer, let $g_\mu$ replace $|v|$ by the Huber function $H_\mu$, $D=\sum_ir_i/2$, and
+$R\ge\|\beta_0-\beta^\ast\|$ for a maximizer $\beta^\ast$ of $g$. For a fixed horizon $k$, Tseng's method on $g_\mu$
+with $\mu=\sqrt{2\max_ir_i}\,\|P\|_2R/\big((k+1)\sqrt D\big)$ gives
+$\gs-g(x_k)\le2\sqrt{2\max_ir_iD}\,\|P\|_2R/(k+1)$.
+\end{theorem}
+\begin{proof}
+$0\le g_\mu-g\le\mu D$ and $\nabla g_\mu$ is $(\max_ir_i\|P\|^2/\mu)$-Lipschitz. Tseng's rate, $g_\mu(\beta)-g_\mu(x_k)\le2L_\mu\|\beta_0-\beta\|^2/(k+1)^2$ for every feasible
+$\beta$~\citep{tseng2008}, at $\beta=\beta^\ast$ gives $\gs-g(x_k)\le2\max_ir_i\|P\|^2R^2/(\mu(k+1)^2)+\mu D$; minimize over $\mu$.
+\end{proof}
+This beats the black-box $O(1/\sqrt k)$ rate, but $g$ is polyhedral with sharp maxima, where subgradient methods
+with geometrically decaying steps can already converge linearly; it also needs $R$, and $\beta^\ast$ does not exist for the 24\% of pieces with
+$\gs=+\infty$.
+
+%======================================================================
+\section{Experiments}\label{sec:experiments}
+%======================================================================
+
+\paragraph{Setup.} We implemented $\beta$-CROWN bounds and a batched GPU BaB verifier in
+PyTorch~\citep{paszke2019pytorch}; all optimizers share the same verifier, branching rule and compiled bound
+code. Open fully split leaves are checked by an exact LP (HiGHS~\citep{huangfu2018highs}); counterexamples are
+re-checked with ONNX Runtime~\citep{code_onnxruntime}. Networks: MNIST $256\times2/4/6$~\citep{data_benchmarks_fc},
+oval21 base/wide/deep~\citep{data_benchmarks_conv}, and CORA (MNIST, CIFAR-10) and ReLUSplitter from VNN-COMP
+2026~\citep{data_vnncomp2026}. Hardware: one RTX 5090 (32\,GB). Two tests: \emph{same pieces} (pieces sampled from
+real BaB runs, 1--27 splits, median 7 on MNIST $256\times2$; every method gets the same pieces and warm starts)
+and \emph{end to end} (full verifier, 60\,s per instance).
+
+\subsection{Same pieces}
+
+\Cref{fig:cover}: on the MNIST networks and CORA MNIST, \xl{} proves 3.4--9.4$\times$ more pieces than Adam
+(MNIST $256\times4$: 6{,}123 vs 650 of 10{,}944; 100-step Adam: 2{,}536). On oval21 and ReLUSplitter all methods
+tie. \Cref{tab:frozen} uses 3{,}762 MNIST $256\times2$ pieces whose exact optimum we computed by LP.
+
+\begin{table}[t]
+\centering\small
+\caption{Frozen MNIST $256\times2$ pieces, 20 tries. Fraction proved, and hopeless pieces stopped early / mean
+tries spent on them. No false stops.}
+\label{tab:frozen}
+\begin{tabular}{lccc}
+\toprule
+method & $\gs$ finite ($n{=}103$) & $\gs{=}\infty$ ($n{=}892$) & hopeless ($n{=}2594$) \\
+\midrule
+Adam, NeuralSAT preset & 0.81 & 0.23 & 0\% / 16.6 \\
+Adam, $\alpha,\beta$-CROWN preset & 0.71 & 0.16 & 0\% / 20 \\
+Adam, lr tuned (30) & 0.09 & 0.88 & 0\% / 20 \\
+Polyak, target $0$ & 0.00 & 0.00 & 0\% / 20 \\
+Polyak, margin $\delta=1$ & 0.63 & 0.27 & 0\% / 20 \\
+Smoothing + acceleration & 0.68 & 0.12 & 0\% / 20 \\
+Adam + single-cut test & 0.81 & 0.23 & 61\% / 9.9 \\
+\textbf{\xl{}} & \textbf{0.98} & \textbf{0.99} & \textbf{99.7\% / 3.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Findings.} (i) \xl{} proves 98--99\% of closable pieces; no Adam learning rate is good for both finite
+and infinite $\gs$. (ii) It stops 99.7\% of hopeless pieces after 3.1 tries; on CORA CIFAR-10, 964 of 1{,}014
+after 3.8 tries (Adam: 17.6). There were 0 false stops in 244{,}200 adversarial checks. (iii) Polyak with
+target $0$ proves nothing, as \cref{ex:stall} predicts; the bound of \cref{thm:window} was never violated and
+was 25--200$\times$ loose. (iv) Smoothing meets \cref{thm:smooth} but is not faster than Adam (median gap at 100
+steps: $1.7\times10^{-3}$ vs $4.8\times10^{-4}$).
+
+\subsection{End to end}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figures/cactus_mnist256x2.pdf}
+  \caption{Instances solved over time on MNIST $256\times2$ (54 instances, 60\,s each). (a) Adam with the
+  verifier presets. (b) Adam with 100 steps and no early stop.}
+  \label{fig:cactus}
+\end{figure}
+
+\paragraph{MNIST $256\times2$} (\cref{fig:cactus}). \xl{} solves all 54 in 105\,s (43 verified, 11
+counterexamples), processing 26$\times$ fewer pieces. Adam with either preset solves 42 in about 745\,s; the
+exact LP shows almost all of its open leaves were closable, so the optimizer is the bottleneck. 50 Adam steps
+still solve 43: the early stop is what hurts. Adam with 100 steps and no early stop solves 52 and is
+3.3$\times$ slower than \xl{}.
+
+\begin{table}[t]
+\centering\small
+\caption{All ten networks, 60\,s per instance, one interleaved run. Solved = verified + falsified. Time ratio:
+geometric mean of \xl{}'s time over the other method's, on instances both solve.}
+\label{tab:all}
+\begin{tabular}{lrccccc}
+\toprule
+ & & \multicolumn{3}{c}{solved} & \multicolumn{2}{c}{time ratio of \xl{}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+network & inst. & Adam 20 & Adam 100 & \xl{} & vs Adam 20 & vs Adam 100 \\
+\midrule
+MNIST $256\times2$ & 54 & 42 & 52 & \textbf{54} & 1.12 & 0.56 \\
+MNIST $256\times4$ & 30 & 8 & \textbf{15} & 14 & 1.37 & 0.49 \\
+MNIST $256\times6$ & 15 & 2 & 2 & 2 & 1.00 & 1.01 \\
+CORA MNIST & 2 & 2 & 2 & 2 & 0.59 & 0.65 \\
+CORA CIFAR-10 & 49 & \textbf{14} & 13 & \textbf{14} & 1.06 & 0.74 \\
+ReLUSplitter & 16 & 16 & 16 & 16 & 1.17 & 0.71 \\
+oval21 base & 22 & \textbf{19} & 18 & 18 & 1.31 & 0.64 \\
+oval21 wide & 24 & \textbf{16} & 15 & \textbf{16} & 1.18 & 0.76 \\
+oval21 deep & 24 & 20 & 20 & 20 & 1.13 & 0.72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{All networks} (\cref{tab:all}). Big wins on MNIST $256\times2$ and $256\times4$ (14 vs 8). Elsewhere the
+counts tie within one instance, and \xl{} is never more than one behind the best method. On instances both solve, \xl{}
+takes 0.59--1.37$\times$ the time of default Adam (1.13--1.31$\times$ on oval21 and ReLUSplitter, where Adam is
+already optimal; each try costs more) and 0.49--0.76$\times$ the time of 100-step Adam (a tie on MNIST
+$256\times6$).
+
+\subsection{When does \xl{} help?}\label{sec:why}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.5\linewidth]{figures/headroom.pdf}
+  \caption{Gain of \xl{} over Adam (ratio of pieces proved) vs.\ Adam's headroom.}
+  \label{fig:headroom}
+\end{figure}
+
+\paragraph{Not concavity.} An adversarial search on 13{,}732 pieces finds concavity violations on only 0.33\% of
+the pieces not covered by \cref{prop:concave}, all below $1.5\times10^{-3}$, and none on oval21, where \xl{} does
+not help.
+
+\paragraph{Adam's headroom.} Headroom is how much Adam's bound improves with 100 tries instead of 20
+(\cref{fig:headroom}). On the MNIST nets and CORA MNIST it is $0.03$--$0.14$: Adam stops short and \xl{} proves
+3--9$\times$ more pieces. On oval21 and ReLUSplitter it is below $10^{-4}$: Adam already finds the best $\beta$
+and \xl{} ties. The gap grows with depth: on closable MNIST $256\times2$ pieces with 8--11 splits, Adam proves
+20/55 and \xl{} 53/55, since one learning rate cannot fit many coordinates with different scales.
+
+\paragraph{Other experiments.} Choosing the optimizer per instance from measured headroom picked correctly but
+never solved more than \xl{} alone and cost 4--23\% time. At 600\,s, 100-step Adam catches up with \xl{} on MNIST
+$256\times4$; the hardest sets run out of GPU memory for every method.
+
+%======================================================================
+\section{Discussion and conclusions}
+%======================================================================
+
+\begin{itemize}
+  \item \textbf{Aim at the target with a roof.} A roof of cuts aimed at a positive target fixes both wastes: more
+  provable pieces are proved, and hopeless pieces stop after about 3 tries, with a proof.
+  \item \textbf{A target alone is not enough.} Polyak (one cut) stalls at target $0$ and zigzags otherwise; the
+  proposal's Polyak claim is false, and the corrected window theorem is tight. Smoothing has a better
+  worst-case rate but no practical gain.
+  \item \textbf{Headroom, not concavity, explains the gain.} Where Adam stops short, \xl{} wins; where Adam is
+  already optimal, \xl{} ties at 1.13--1.31$\times$ the time.
+  \item \textbf{A fair baseline matters.} Removing Adam's early stop closes most of the gap, but \xl{} stays
+  faster and has no learning rate.
+\end{itemize}
+
+\paragraph{Limitations and future work.} We used our own verifier, not $\alpha,\beta$-CROWN (which also
+re-optimizes $\alpha$); networks are fully connected; our best-point variant is not covered by \cref{thm:level};
+margins are floating-point, not rigorous. Next: integrate \xl{} into $\alpha,\beta$-CROWN, find a free headroom
+signal, and explain why $g$ is nearly concave on deep networks.
+
+\paragraph{Code.} All code, raw results and scripts are submitted with this report (\texttt{tool/},
+\texttt{benchmark/}, \texttt{scripts/}, \texttt{results/}).
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,22 @@
+[
+ {
+  "name": "mnist-set_mnist-img16_y2",
+  "onnx": "./onnx/mnist-set.onnx",
+  "vnnlib": "vnnlib/mnist-img16.vnnlib",
+  "t": 5,
+  "j": 2,
+  "root_lb": -0.3569976574150593,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ },
+ {
+  "name": "mnist-set_mnist-img16_y3",
+  "onnx": "./onnx/mnist-set.onnx",
+  "vnnlib": "vnnlib/mnist-img16.vnnlib",
+  "t": 5,
+  "j": 3,
+  "root_lb": -2.1179895435509675,
+  "benchmark": "cora_2024",
+  "interm": "alpha"
+ }
+]

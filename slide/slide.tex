@@ -1,0 +1,899 @@
+% =====================================================================
+%  Target-aware beta optimization for DNN verification -- class talk
+%  Single file: the GMU theme from ../../comprehensive_slide/beamerthemegmu.sty
+%  is inlined below. Images: ../../comprehensive_slide/figures/ (motivation, logo)
+%  and figures/ (results, made by scripts/make_paper_figures.py).
+%  Build: latexmk -pdf slide.tex
+% =====================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+\graphicspath{{../paper/figures/}{../../comprehensive_slide/figures/}}
+
+% =====================================================================
+%  GMU theme (copied from beamerthemegmu.sty, formatting only)
+% =====================================================================
+\makeatletter
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault]{arimo}
+\usepackage{amsmath}
+\usepackage[cmintegrals]{newtxsf}
+\usefonttheme{professionalfonts}
+\usepackage{graphicx,booktabs,tabularx,array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{fontawesome5}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,
+  decorations.pathreplacing,patterns,backgrounds,fit}
+\usepackage[most]{tcolorbox}
+
+\definecolor{gmugreen}{HTML}{006633}
+\definecolor{gmugold}{HTML}{FFCC33}
+\definecolor{gmudarkgold}{HTML}{A67C00}
+\definecolor{ink}{HTML}{222222}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{okgreen}{HTML}{2E7D32}
+\definecolor{badred}{HTML}{C62828}
+\definecolor{infoblue}{HTML}{1F5FA8}
+\definecolor{softgray}{HTML}{F3F3F3}
+\colorlet{inputc}{green!20}
+\colorlet{hiddenc}{blue!15}
+\colorlet{outputc}{red!15}
+% plot colors of the paper figures
+\definecolor{cadam}{HTML}{9AA5B1}
+\definecolor{cadamlong}{HTML}{4C6A8A}
+\definecolor{cxl}{HTML}{D1495B}
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{structure}{fg=gmugreen}
+\setbeamercolor{alerted text}{fg=badred}
+\setbeamercolor{example text}{fg=okgreen}
+\setbeamercolor{frametitle}{fg=black}
+\setbeamercolor{section in head/foot}{fg=muted}
+\setbeamercolor{page number in head/foot}{fg=muted}
+\setbeamercolor{title}{fg=black}
+\setbeamercolor{author}{fg=muted}
+\setbeamercolor{item}{fg=gmugreen}
+\setbeamercolor{subitem}{fg=gmugreen}
+\setbeamerfont{frametitle}{size=\LARGE}
+\setbeamerfont{title}{size=\huge}
+\setbeamerfont{author}{size=\Large}
+\setbeamerfont{section in head/foot}{size=\small}
+\setbeamerfont{itemize/enumerate subbody}{size=\small}
+\setbeamerfont{caption}{size=\small}
+\setbeamersize{text margin left=0.75cm,text margin right=0.75cm}
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=1em}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}{\centering\insertcaption\par}
+
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.62cm,dp=0.10cm,center]{section in head/foot}%
+    \usebeamerfont{section in head/foot}\insertsectionhead
+  \end{beamercolorbox}}
+\setbeamertemplate{frametitle}{%
+  \vskip0.12cm%
+  \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}%
+  \parbox{\dimexpr\paperwidth-1.5cm\relax}{\raggedright\insertframetitle}%
+  \ifx\insertframesubtitle\@empty\else
+    \par\vskip0.05cm{\normalsize\color{muted}\insertframesubtitle}%
+  \fi
+  \vskip0.10cm}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.30cm,dp=0.22cm,right,rightskip=0.35cm]{page number in head/foot}%
+    \usebeamerfont{page number in head/foot}\scriptsize\insertframenumber
+  \end{beamercolorbox}}
+
+\setbeamertemplate{itemize item}{\raisebox{0.12ex}{\small\textbullet}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.15ex}{\scriptsize$\circ$}}
+\setbeamertemplate{enumerate items}[default]
+\setlength{\leftmargini}{1.1em}
+\setlength{\leftmarginii}{1.1em}
+\addtobeamertemplate{itemize/enumerate body begin}{}{\setlength{\itemsep}{0.25em}}
+\addtobeamertemplate{itemize/enumerate subbody begin}{}{\setlength{\itemsep}{0.1em}}
+
+\newcommand{\@titlelogo}{}
+\newcommand{\titlelogo}[1]{\renewcommand{\@titlelogo}{#1}}
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,text width=0.9\paperwidth,align=left,inner sep=0]
+      at ([xshift=0.9cm,yshift=-2.0cm]current page.north west)
+      {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle};
+    \fill[gmugold] ([xshift=0.9cm,yshift=-3.55cm]current page.north west) rectangle ++(2.2cm,0.09cm);
+    \node[anchor=north west,align=left,inner sep=0]
+      at ([xshift=0.9cm,yshift=-3.95cm]current page.north west)
+      {\usebeamerfont{subtitle}\color{muted}\insertsubtitle};
+    \node[anchor=north west,align=left,inner sep=0]
+      at ([xshift=0.9cm,yshift=-4.7cm]current page.north west)
+      {\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor};
+    \node[anchor=north west,align=left,inner sep=0]
+      at ([xshift=0.9cm,yshift=-5.45cm]current page.north west)
+      {\small\color{muted}\insertinstitute};
+    \node[anchor=north west,align=left,inner sep=0]
+      at ([xshift=0.9cm,yshift=-6.05cm]current page.north west)
+      {\small\color{muted}\insertdate};
+    \node[anchor=south east,inner sep=0]
+      at ([xshift=-0.7cm,yshift=0.6cm]current page.south east) {\@titlelogo};
+  \end{tikzpicture}}
+
+\tcbset{gmubase/.style={enhanced,breakable=false,boxrule=0pt,arc=1.5pt,halign=left,
+    left=6pt,right=6pt,top=3pt,bottom=3pt,fontupper=\small,boxsep=1pt,before skip=4pt,after skip=4pt}}
+\newtcolorbox{takeaway}[1][Takeaway]{gmubase,colback=gmugold!14,colframe=gmudarkgold,leftrule=3pt,
+  before upper={{\color{gmudarkgold}\bfseries\faLightbulb[regular]~#1.}~}}
+\newtcolorbox{keyidea}[1][Key idea]{gmubase,colback=gmugreen!7,colframe=gmugreen,leftrule=3pt,
+  before upper={{\color{gmugreen}\bfseries\faKey~#1.}~}}
+\newtcolorbox{limitation}[1][Limitation]{gmubase,colback=badred!6,colframe=badred,leftrule=3pt,
+  before upper={{\color{badred}\bfseries\faExclamationTriangle~#1.}~}}
+\newtcolorbox{infobox}[1][]{gmubase,colback=infoblue!6,colframe=infoblue,leftrule=3pt,
+  before upper={\ifx\relax#1\relax\else{\color{infoblue}\bfseries#1.}~\fi}}
+\newtcolorbox{panel}[2][]{enhanced,boxrule=0.6pt,arc=2pt,
+  colback=white,colframe=gmugreen,coltitle=white,colbacktitle=gmugreen,
+  fonttitle=\bfseries\small,fontupper=\footnotesize,
+  left=4pt,right=4pt,top=2pt,bottom=2pt,toptitle=1pt,bottomtitle=1pt,
+  halign=left,halign title=flush left,title={#2},#1}
+
+\newcommand{\source}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,text width=0.86\paperwidth,align=left,
+          inner sep=0,font=\linespread{1.2}\tiny,text=muted]
+      at ([xshift=0.75cm,yshift=0.32cm]current page.south west) {#1};
+  \end{tikzpicture}}
+\newcommand{\pro}{\item[{\color{okgreen}\faCheck}]}
+\newcommand{\con}{\item[{\color{badred}\faTimes}]}
+\newcommand{\hl}[1]{\textcolor{gmugreen}{\textbf{#1}}}
+
+\tikzset{
+  neuron/.style={circle,draw,minimum size=8mm,inner sep=0pt,font=\small},
+  inputn/.style={neuron,fill=inputc},
+  hiddenn/.style={neuron,fill=hiddenc},
+  outputn/.style={neuron,fill=outputc},
+  edge/.style={-{Stealth[length=1.5mm]},black!60},
+  w/.style={font=\scriptsize,fill=white,inner sep=0.5pt},
+  bias/.style={font=\scriptsize,text=blue!55!black,inner sep=1pt},
+  box/.style={draw,rounded corners=2pt,align=center,font=\small,inner sep=4pt,fill=white},
+  gbox/.style={box,draw=gmugreen,fill=gmugreen!8},
+  arr/.style={-{Stealth[length=2mm]},thick,black!70},
+  okn/.style={draw=okgreen,fill=okgreen!12,text=okgreen!60!black},
+  badn/.style={draw=badred,fill=badred!10,text=badred},
+  unkn/.style={draw=gmudarkgold,fill=gmugold!20,text=gmudarkgold!80!black},
+}
+% The reference list is not shown, so citations are plain superscript numbers.
+\AtBeginDocument{%
+  \def\@cite#1#2{\begingroup\def\hyperlink##1##2{##2}%
+    \textsuperscript{#1\if@tempswa, #2\fi}\endgroup}}
+\makeatother
+
+% ---- notation -------------------------------------------------------
+\newcommand{\relu}{\mathrm{ReLU}}
+\newcommand{\X}{\mathcal{X}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\gs}{g^{\star}}
+\newcommand{\xl}{\textsc{xlevel}}
+% graph of f over the input region (same drawing as the comprehensive-exam deck)
+\newcommand{\fframe}[1]{%
+  \fill[okgreen!12] (0.4,0) rectangle (3.8,1.35);
+  \fill[badred!10]  (0.4,-0.6) rectangle (3.8,0);
+  \draw[-{Stealth[length=1.2mm]},black!60] (0,0) -- (4.25,0) node[right,font=\scriptsize,text=black] {$x$};
+  \draw[-{Stealth[length=1.2mm]},black!60] (0,-0.6) -- (0,1.5) node[left,font=\scriptsize,text=black] {$f(x)$};
+  \node[left,font=\scriptsize] at (0,0) {$0$};
+  \node[below,font=\scriptsize] at (2.1,-0.6) {#1};}
+\newcommand{\fcurve}{plot[smooth,tension=0.7] coordinates {(0.4,0.7) (1.0,1.15) (1.6,0.6) (2.3,1.0) (2.9,0.45) (3.8,0.85)}}
+\tikzset{fline/.style={very thick,black!80,line join=round},
+         fbound/.style={thick,dashed,infoblue}}
+% concave piecewise-linear g(beta) with threshold tau = 0. #1 = vertical shift (closable > 0 > hopeless)
+\newcommand{\gpanel}[2]{%
+  \draw[-{Stealth[length=1.2mm]},black!60] (0,-1.3) -- (0,1.2) node[left,font=\scriptsize,text=black] {$g(\beta)$};
+  \draw[-{Stealth[length=1.2mm]},black!60] (0,0) -- (4.2,0) node[right,font=\scriptsize,text=black] {$\beta$};
+  \node[left,font=\scriptsize] at (0,0) {$\tau{=}0$};
+  \draw[very thick,black!80,line join=round,yshift=#1 cm]
+    (0,-1.0) -- (0.9,-0.05) -- (1.9,0.45) -- (2.8,0.35) -- (3.9,-0.6);
+  \node[below,font=\scriptsize,align=center] at (2.0,-1.8) {#2};}
+
+
+% ---- running example: 2 -> 2 -> 2 network ---------------------------
+\newcommand{\toynetbody}{%
+  \node[inputn]  (x1) at (0, 0.6) {$x_1$};
+  \node[inputn]  (x2) at (0,-0.6) {$x_2$};
+  \node[hiddenn,label={[bias]above:$+1$}] (h1) at (1.4, 0.6) {$h_1$};
+  \node[hiddenn,label={[bias]below:$+3$}] (h2) at (1.4,-0.6) {$h_2$};
+  \node[outputn,label={[bias]above:$+2.5$}] (y1) at (2.8, 0.6) {$y_1$};
+  \node[outputn,label={[bias]below:$0$}]    (y2) at (2.8,-0.6) {$y_2$};
+  \draw[edge] (x1) -- node[w,pos=0.4,above=1pt] {$1$}  (h1);
+  \draw[edge] (x2) -- node[w,pos=0.72]          {$1$}  (h1);
+  \draw[edge] (x1) -- node[w,pos=0.72]          {$1$}  (h2);
+  \draw[edge] (x2) -- node[w,pos=0.4,below=1pt] {$-1$} (h2);
+  \draw[edge] (h1) -- node[w,above=1pt] {$1.5$} (y1);
+  \draw[edge] (h2) -- node[w,below=1pt] {$0.5$} (y2);
+  \draw[edge] (h1) -- node[w,pos=0.72] {$0$} (y2);
+  \draw[edge] (h2) -- node[w,pos=0.72] {$0$} (y1);}
+\newcommand{\toynet}{\begin{tikzpicture}[x=2.2cm,y=1.35cm]\toynetbody
+  \node[font=\scriptsize] at (0,-1.35) {Input}; \node[font=\scriptsize] at (1.4,-1.35) {Hidden (ReLU)};
+  \node[font=\scriptsize] at (2.8,-1.35) {Output};\end{tikzpicture}}
+\newcommand{\toynetsmall}{\begin{tikzpicture}[x=1.55cm,y=1.0cm,every node/.append style={transform shape},scale=0.85]\toynetbody\end{tikzpicture}}
+% input square [-1,1]^2 drawn as [0,2.6]^2 with the line z_1 = 0 (x_1 + x_2 = -1); #1 = what to draw inside
+\newcommand{\inputsquare}[1]{%
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    #1
+    \draw[black!60] (0,0) rectangle (2.6,2.6);
+    \draw[thick,black!75] (0,1.3) -- (1.3,0);
+    \node[font=\tiny,left] at (0,0) {$-1$}; \node[font=\tiny,left] at (0,2.6) {$1$};
+    \node[font=\tiny,below] at (2.6,0) {$1$};
+    \node[font=\scriptsize,below] at (1.3,-0.05) {$x_1$};
+    \node[font=\scriptsize,left] at (-0.05,1.3) {$x_2$};
+  \end{tikzpicture}}
+
+% ---- title page ---------------------------------------------------
+\title{Target-Aware Optimization for\\Neural Network Verification}
+\subtitle{CS 690 Large-Scale Optimization for Machine Learning, final project}
+\author{Nguyen Ho}
+\institute{Computer Science Department, George Mason University}
+\date{}
+\titlelogo{\includegraphics[height=1.55cm]{gmu_logo.png}}
+
+\begin{document}
+
+{\setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering,plain]
+  \titlepage
+\end{frame}}
+
+% =====================================================================
+\section{Motivation}
+% =====================================================================
+
+\begin{frame}{Deep neural networks are everywhere}
+  \centering\vspace{0.1cm}
+  \begin{tabular}{@{}c@{\hspace{0.35cm}}c@{\hspace{0.35cm}}c@{}}
+    \includegraphics[width=4.3cm,height=4.55cm]{autonomous_driving.jpg} &
+    \includegraphics[width=4.3cm,height=4.55cm]{surveillance.jpg} &
+    \includegraphics[width=4.3cm,height=4.55cm]{medical.jpg} \\[2pt]
+    Autonomous driving & Surveillance systems & Medical diagnosis
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Are DNNs reliable in mission-critical tasks?}
+  \centering
+  \includegraphics[width=0.84\textwidth]{shadow_attack.png}\\[4pt]
+  Changing the shadow on a traffic sign causes a DNN to misclassify it.
+  \source{\cite{zhong2022shadows} Y. Zhong, X. Liu, D. Zhai, J. Jiang, and X. Ji. Shadows can be dangerous: Stealthy and effective
+    physical-world adversarial attack by natural phenomenon. CVPR 2022.}
+\end{frame}
+
+\begin{frame}{Why is testing not enough?}
+  \begin{columns}[c]
+    \column{0.55\textwidth}
+    \begin{itemize}
+      \item Testing and attacks evaluate only selected inputs while DNNs have enormous and continuous input spaces.
+      \item Formal verification aims to mathematically guarantee that a DNN satisfies specified properties
+            \emph{for all} inputs in a region.
+    \end{itemize}
+    \column{0.43\textwidth}\centering
+    \begin{tikzpicture}
+      \draw[rounded corners=2pt,fill=softgray,draw=black!40] (0,0) rectangle (2.4,2.4);
+      \foreach \p in {(0.35,0.45),(1.05,2.0),(2.05,0.55),(0.65,1.5),(1.65,1.55),
+                      (2.1,2.05),(1.25,0.35),(0.3,2.1),(1.3,1.05),(0.9,0.85)}
+        \fill[okgreen] \p circle (1.7pt);
+      \fill[badred!20] (1.92,1.02) circle (0.24);
+      \node[badred,font=\scriptsize] at (1.92,1.02) {\faBug};
+      \node[font=\small\bfseries,above] at (1.2,2.4) {Testing};
+      \node[font=\scriptsize,below,align=center,text width=2.6cm] at (1.2,-0.05) {sampled inputs can miss a bug};
+      \begin{scope}[xshift=2.85cm]
+        \draw[rounded corners=2pt,fill=okgreen!15,draw=okgreen] (0,0) rectangle (2.4,2.4);
+        \node[align=center,font=\small,text=okgreen!60!black] at (1.2,1.2) {$\forall x\in\X$\\[2pt]\faCheckCircle};
+        \node[font=\small\bfseries,above] at (1.2,2.4) {Verification};
+        \node[font=\scriptsize,below,align=center,text width=2.6cm] at (1.2,-0.05)
+          {formally guarantees correctness for all inputs in a region};
+      \end{scope}
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Background}
+% =====================================================================
+
+\begin{frame}{Deep neural networks}
+  \begin{columns}[c]
+    \column{0.47\textwidth}
+    \begin{itemize}
+      \item A deep neural network (DNN) has an input layer, hidden layers, and an output layer.
+      \item Each hidden neuron computes $z=w^\top x+b$, then $h=\relu(z)=\max(0,z)$.
+      \begin{itemize}
+        \item $z<0$: neuron \textbf{inactive}, $h=0$.
+        \item $z\ge0$: neuron \textbf{active}, $h=z$.
+      \end{itemize}
+    \end{itemize}
+    \column{0.50\textwidth}\centering
+    \toynet\\[6pt]
+    {\footnotesize
+    $z_1=x_1+x_2+1,\quad z_2=x_1-x_2+3$\\[2pt]
+    $y_1=1.5\,h_1+2.5,\quad y_2=0.5\,h_2$}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Deep neural network verification}
+  \begin{columns}[c]
+    \column{0.57\textwidth}
+    \begin{itemize}
+      \item Given a DNN, an input region $\X$, and a property: does \emph{every} input in $\X$ satisfy it?
+      \item \hl{Example}: for every $x\in\X=[-1,1]^2$, is the output class 1, i.e., $y_1>y_2$?
+      \item Write it as one number, the margin
+            \[ f(x)=y_1-y_2=1.5\,h_1-0.5\,h_2+2.5 . \]
+            The property holds iff $\min_{x\in\X} f(x)>0$.
+      \item A verifier either \hl{proves} it or returns a \hl{counterexample}.
+      % \item Exact minimization is NP-hard (each ReLU has two cases).
+    \end{itemize}
+    \column{0.40\textwidth}\centering
+    \begin{tikzpicture}[x=1.05cm,y=0.9cm]
+      \begin{scope}[yshift=2.85cm]
+        \fframe{input region $\X$}
+        \node[font=\tiny,text=okgreen!70!black,anchor=north east] at (3.8,1.35) {safe};
+        \node[font=\tiny,text=badred,anchor=south east] at (3.8,-0.6) {unsafe};
+        \draw[fline] \fcurve;
+        \node[font=\footnotesize] at (2.1,-1.25) {\textcolor{okgreen}{\ding{51}}~\textbf{proved}: $f(x) > 0$ for all $x\in\X$};
+      \end{scope}
+      \begin{scope}
+        \fframe{input region $\X$}
+        \draw[fline] plot[smooth,tension=0.7] coordinates {(0.4,0.7) (1.0,1.15) (1.6,0.6) (2.3,1.0) (2.9,-0.35) (3.8,0.85)};
+        \draw[badred,densely dotted] (2.9,-0.35) -- (2.9,0);
+        \fill[badred] (2.9,-0.35) circle (1.8pt);
+        \node[badred,font=\scriptsize,above right=-1pt] at (2.9,0) {$x^*$};
+        \node[font=\footnotesize] at (2.1,-1.25) {\textcolor{badred}{\ding{55}}~\textbf{counterexample}: $f(x^*)\le 0$};
+      \end{scope}
+    \end{tikzpicture}
+  \end{columns}
+  % \source{In the example the true answer is $\min f=0.5>0$ (safe); the verifier has to \emph{prove} it.}
+\end{frame}
+
+\begin{frame}[t]{Bound propagation, step 1: a range for every neuron}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \begin{itemize}
+      \item Push the input box $[-1,1]^2$ through the network: each $z$ gets a range $[l,u]$
+            (put each input at its worst end):
+            \begin{itemize}
+              \item $z_1=x_1+x_2+1\in[-1,\,3]$
+              \item $z_2=x_1-x_2+3\in[\,1,\,5]$
+            \end{itemize}
+      \item The range decides how the ReLU behaves (pictures below):
+      \begin{itemize}
+        \item $z_2\ge1$ always $\Rightarrow$ $h_2=z_2$, exactly linear.
+        \item $z_1$ can have either sign $\Rightarrow$ $h_1$ is \textcolor{gmudarkgold}{\textbf{unstable}}: the only hard part.
+      \end{itemize}
+    \end{itemize}
+    \column{0.42\textwidth}\centering
+    \toynetsmall
+  \end{columns}
+  \begin{center}
+  \begin{tikzpicture}[x=0.8cm,y=0.72cm,
+      ax/.style={-{Stealth[length=1.2mm]},black!50},
+      relu/.style={black!35,thick},
+      capt/.style={font=\scriptsize,align=center,anchor=north}]
+    \foreach \dx/\lo/\hi/\col/\nm/\txt in {
+        0/-1.0/-0.3/gmugreen/{Stable inactive}/{$u\le 0$: $h=0$},
+        4.2/0.3/1.0/gmugreen/{Stable active}/{$l\ge 0$: $h=z$},
+        8.4/-0.7/0.9/gmudarkgold/{Unstable}/{$l<0<u$}} {
+      \begin{scope}[xshift=\dx cm]
+        \draw[ax] (-1.25,0) -- (1.3,0);
+        \draw[ax] (0,-0.15) -- (0,1.2);
+        \draw[relu] (-1.15,0) -- (0,0) -- (1.1,1.1);
+        \begin{scope}
+          \clip (\lo,-0.1) rectangle (\hi,1.3);
+          \draw[\col,line width=2.2pt,line join=round] (-1.15,0) -- (0,0) -- (1.1,1.1);
+        \end{scope}
+        \draw[\col] (\lo,-0.08) -- (\lo,0.08) (\hi,-0.08) -- (\hi,0.08);
+        \node[font=\tiny,text=\col,anchor=north east,inner sep=1pt] at (\lo,-0.06) {$l$};
+        \node[font=\tiny,text=\col,below] at (\hi,-0.08) {$u$};
+        \node[capt] at (0,-0.6) {\textbf{\nm}: \txt};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}[t]{Bound propagation, step 2: lines for unstable ReLUs}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+    \begin{itemize}
+      \item \textbf{Unstable} neuron, $l<0<u$: the ReLU \emph{bends} inside $[l,u]$, so $f$ is not linear.
+      \item \textbf{Fix}: Bound the ReLU between two straight lines:
+      % \begin{itemize}
+      %   \item \textcolor{badred}{\textbf{upper}}: $h\le \frac{u}{u-l}(z-l)$
+      %   \item \textcolor{infoblue}{\textbf{lower}}: $h\ge z$\ \ or\ \ $h\ge 0$
+      % \end{itemize}
+      \item Every true $(z,\mathrm{ReLU}(z))$ is in the shaded triangle, so replacing $h$ by a line gives a \hl{valid} bound.
+      \item Now $f$ is linear in $x$: minimizing it over the box is easy.
+    \end{itemize}
+    \column{0.48\textwidth}\centering
+    \begin{tikzpicture}[x=0.85cm,y=0.62cm]
+      \fill[gmugold!18] (-1,0) -- (0,0) -- (3,3) -- cycle;
+      \draw[-{Stealth[length=1.2mm]},black!50] (-1.7,0) -- (3.6,0) node[right,font=\scriptsize,text=black]{$z$};
+      \draw[-{Stealth[length=1.2mm]},black!50] (0,-1.2) -- (0,3.5) node[left,font=\scriptsize,text=black]{$h$};
+      \draw[infoblue,thick,dashed] (-1,-1) -- (0,0);
+      \draw[infoblue,thick,dashed] (0,0) -- (3,0);
+      \draw[badred,thick] (-1,0) -- (3,3);
+      \draw[gmudarkgold,line width=2pt,line join=round] (-1,0) -- (0,0) -- (3,3);
+      \draw[black!50] (-1,0.12) -- (-1,-0.12) (3,0.12) -- (3,-0.12);
+      \node[font=\scriptsize,below] at (3,-0.1) {$u$};
+      \node[font=\scriptsize,above] at (-1,0.05) {$l$};
+      \node[font=\scriptsize,text=gmudarkgold,anchor=north west] at (1.6,1.5) {ReLU};
+      \node[font=\scriptsize,text=badred,anchor=south east] at (1.0,1.6) {upper};
+      \node[font=\scriptsize,text=infoblue,anchor=north east] at (-0.9,-0.6) {$h\ge z$};
+      \node[font=\scriptsize,text=infoblue,anchor=north] at (1.5,-0.08) {$h\ge 0$};
+    \end{tikzpicture}\\[2pt]
+    \begin{infobox}[{Toy, $z_1\in[-1,3]$}]
+      \footnotesize $h_1$ has a positive weight in $f$, so use a lower line:\\
+      $h_1\ge z_1$: \ $f\ge x_1+2x_2+2.5$, \ \textbf{lower bound} $=-0.5$\\
+      $h_1\ge 0$: \ \ $f\ge 1-0.5x_1+0.5x_2$, \ \textbf{lower bound} $=0$\\
+      Neither $>0$ $\Rightarrow$ \textcolor{gmudarkgold}{\textbf{unknown}} (true min is $0.5$).
+    \end{infobox}
+  \end{columns}
+  \source{\cite{zhang2018efficient} H. Zhang, T.-W. Weng, P.-Y. Chen, C.-J. Hsieh, and L. Daniel. Efficient neural network robustness certification with general activation functions. NeurIPS 2018.\\
+    \cite{xu2020automatic} K. Xu, Z. Shi, H. Zhang, Y. Wang, K.-W. Chang, M. Huang, B. Kailkhura, X. Lin, and C.-J. Hsieh. Automatic perturbation analysis for scalable certified robustness and beyond. NeurIPS 2020.}
+\end{frame}
+
+\begin{frame}[t]{Branch-and-bound in general}
+  \begin{columns}[c]
+    \column{0.60\textwidth}
+    \begin{itemize}
+      \item \textbf{Branch}: split an unstable neuron into its two cases. Each case is a \hl{piece} of the input set.
+      \item \textbf{Bound} each piece. If the bound is $>0$, the piece is \hl{closed} (proved safe).
+      \item Otherwise branch again inside that piece. Repeat until all pieces are closed, or a counterexample is found.
+      \item Used by state-of-the-art verifiers\cite{wang2018efficient,wang2021beta,duong2024harnessing}.
+    \end{itemize}
+    \begin{limitation}[Exponential]
+      $k$ splits can create up to $2^k$ pieces. Verifiers process \textbf{millions} of
+      pieces per instance (24M in one of our 600\,s runs).
+    \end{limitation}
+    \column{0.37\textwidth}\centering
+    \begin{tikzpicture}[
+        level distance=1.15cm,
+        level 1/.style={sibling distance=2.4cm},
+        level 2/.style={sibling distance=1.65cm},
+        t/.style={box,font=\scriptsize,minimum width=1.35cm,inner sep=2pt},
+        lab/.style={font=\tiny,text=black!70,fill=white,inner sep=1pt},
+        edge from parent/.style={draw,black!55,-{Stealth[length=1.5mm]}}]
+      \node[t,unkn] {$\X$: unknown}
+        child {node[t,okn] {closed \faCheck}
+               edge from parent node[lab,left=2pt] {$z_1\le0$}}
+        child {node[t,unkn] {unknown}
+               child {node[t,okn] {closed \faCheck} edge from parent node[lab,left=2pt] {$z_2\le0$}}
+               child {node[t,okn] {closed \faCheck} edge from parent node[lab,right=2pt] {$z_2\ge0$}}
+               edge from parent node[lab,right=2pt] {$z_1\ge0$}};
+    \end{tikzpicture}\\[4pt]
+    {\footnotesize each node is a piece; all leaves closed $\Rightarrow$ proved}
+  \end{columns}
+  \source{\cite{wang2018efficient} S. Wang, K. Pei, J. Whitehouse, J. Yang, and S. Jana. Efficient formal safety analysis of neural networks. NeurIPS 2018.\\
+    \cite{wang2021beta} S. Wang, H. Zhang, K. Xu, X. Lin, S. Jana, C.-J. Hsieh, and Z. Kolter. Beta-CROWN: Efficient bound propagation with per-neuron split constraints for neural network robustness verification. NeurIPS 2021.\\
+    \cite{duong2024harnessing} H. Duong, D. Xu, T. Nguyen, and M. B. Dwyer. Harnessing neuron stability to improve DNN verification. FSE 2024.}
+\end{frame}
+
+\begin{frame}[t]{Branching on the toy: split $z_1$ into two pieces}
+  \begin{columns}[T]
+    \column{0.56\textwidth}
+    \begin{itemize}
+      \item Split the unstable neuron $h_1$ on the sign of $z_1$:
+      \begin{itemize}
+        \item \textbf{Piece A} ($\sigma_1{=}{+1}$): $z_1\ge0$, so $h_1=z_1$ exactly.
+        \item \textbf{Piece B} ($\sigma_1{=}{-1}$): $z_1\le0$, so $h_1=0$ exactly.
+      \end{itemize}
+      \item Shorthand for both: $\sigma_1 z_1\ge0$. With several splits, a piece is
+            $F=\{x\in\X:\ \sigma_j z_j(x)\ge0 \text{ for every split } j\}$.
+      \item Every input is in A or B, so safe on $\X$ $\iff$ safe on A \emph{and} on B.
+      \item Bound each piece:
+      \begin{itemize}
+        \item A: $f=x_1+2x_2+2.5$, \ \textbf{lower bound} $=-0.5$ \ \textcolor{badred}{\faTimes}
+        \item B: $f=1-0.5x_1+0.5x_2$, \ \textbf{lower bound} $=0$ \ \textcolor{badred}{\faTimes}
+      \end{itemize}
+    \end{itemize}
+    \column{0.41\textwidth}\centering
+    \vspace{0.2cm}
+    \inputsquare{\fill[infoblue!14] (0,1.3) -- (1.3,0) -- (2.6,0) -- (2.6,2.6) -- (0,2.6) -- cycle;
+                 \fill[gmugold!25] (0,0) -- (0,1.3) -- (1.3,0) -- cycle;
+                 \node[font=\scriptsize,align=center] at (1.65,1.55) {\textbf{piece A}\\$z_1\ge0$};
+                 \node[font=\scriptsize,align=center] at (0.42,0.4) {\textbf{B}};}
+    \\[2pt]{\footnotesize boundary $z_1=0$, i.e.\ $x_1+x_2=-1$}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Problem}
+% =====================================================================
+
+\begin{frame}[t]{The catch: bound propagation only works on boxes}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \begin{itemize}
+      \item A piece is \emph{not} a box: it is the box cut by the line $z_1=0$.
+      \item Bound propagation can only minimize over the \hl{whole box}, so each bound
+            comes from an input in the \textbf{other} piece:
+      \begin{itemize}
+        \item A's bound $-0.5$: at $(-1,-1)$, where $z_1=-1$ (in B).
+        \item B's bound $0$: at $(1,-1)$, where $z_1=1$ (in A).
+      \end{itemize}
+      \item The true minimum on both pieces is $0.5$, at $(0,-1)$: the network \emph{is} safe.
+    \end{itemize}
+    \begin{keyidea}[Need]
+      A box bound that still respects the piece's condition $\sigma_j z_j(x)\ge0$.
+    \end{keyidea}
+    \column{0.42\textwidth}\centering
+    \vspace{0.3cm}
+    \inputsquare{\fill[infoblue!14] (0,1.3) -- (1.3,0) -- (2.6,0) -- (2.6,2.6) -- (0,2.6) -- cycle;
+                 \fill[gmugold!25] (0,0) -- (0,1.3) -- (1.3,0) -- cycle;
+                 \node[font=\scriptsize] at (1.65,1.75) {\textbf{A}};
+                 \node[font=\scriptsize] at (0.42,0.42) {\textbf{B}};
+                 \fill[badred] (0,0) circle (2.4pt);
+                 \fill[badred] (2.6,0) circle (2.4pt);
+                 \fill[okgreen!45!black] (1.3,0) circle (2.4pt);
+                 \node[font=\scriptsize,text=badred,anchor=north,align=center] at (-0.25,-0.45) {A's bound\\$-0.5$};
+                 \node[font=\scriptsize,text=okgreen!40!black,anchor=north,align=center] at (1.3,-0.45) {true min\\$0.5$};
+                 \node[font=\scriptsize,text=badred,anchor=north,align=center] at (2.85,-0.45) {B's bound\\$0$};}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Lagrange multipliers: tilt the function, not the domain}
+  \begin{columns}[T]
+    \column{0.53\textwidth}
+    \begin{itemize}
+      \item \textbf{Problem}: we need $\min f$ over the \emph{piece}, but can only minimize over the \emph{box}.
+      \item \textbf{Idea}: change \emph{what} we minimize, not \emph{where}. Over the box, minimize the \hl{Lagrangian}\\[3pt]
+            \hspace*{0.6em}$L(x,\beta)=f(x)-\sum_j \beta_j\,\sigma_j z_j(x)$, \ \ $\beta_j\ge0$.
+      \item The extra term depends on $x$, so it \textbf{tilts} $f$:
+      \begin{itemize}
+        \item \textbf{outside} the piece ($\sigma z<0$): raised $\Rightarrow$ the fake minimum is pushed up;
+        \item \textbf{inside} ($\sigma z\ge0$): lowered $\Rightarrow$ the bound stays safe.
+      \end{itemize}
+    \end{itemize}
+    \begin{takeaway}[Result]
+      $g(\beta)=\min_{\text{box}}L(x,\beta)\ \le\ \min_{\text{piece}} f$ \ for \emph{every} $\beta\ge0$.\\
+      Goal: find $\beta$ with $g(\beta)>0$.
+    \end{takeaway}
+    \column{0.45\textwidth}\centering
+    \begin{tikzpicture}[x=1.65cm,y=1.15cm]
+      \fill[okgreen!15] (0,-0.75) rectangle (1,1.75);
+      \node[font=\scriptsize,text=okgreen!40!black] at (0.5,1.6) {piece A};
+      \draw[-{Stealth[length=1.2mm]},black!50] (-1.15,0) -- (1.25,0) node[right,font=\scriptsize,text=black] {$x_1$};
+      \draw[black!50] (-1,0.06) -- (-1,-0.06) node[below,font=\scriptsize,text=black] {$-1$};
+      \draw[black!50] (0,0.06) -- (0,-0.06) node[below right,font=\scriptsize,text=black,inner sep=1pt] {$0$};
+      \draw[black!50] (1,0.06) -- (1,-0.06) node[below,font=\scriptsize,text=black] {$1$};
+      \draw[very thick,black!80] (-1,-0.5) -- (1,1.5) node[right,font=\scriptsize] {$f$};
+      \draw[very thick,infoblue,dashed] (-1,0.5) -- (1,0.5) node[right,font=\scriptsize] {$L$};
+      \draw[-{Stealth[length=1.6mm]},okgreen!50!black,thick] (-1,-0.45) -- (-1,0.42);
+      \node[font=\scriptsize,text=okgreen!40!black,anchor=east] at (-1.02,0.0) {raised};
+      \draw[-{Stealth[length=1.6mm]},badred,thick] (0.85,1.32) -- (0.85,0.58);
+      \node[font=\scriptsize,text=badred,anchor=west] at (0.87,0.95) {lowered};
+      \fill[badred] (-1,-0.5) circle (1.8pt) node[below right,font=\scriptsize,text=badred] {fake min $-0.5$};
+    \end{tikzpicture}\\[2pt]
+    {\footnotesize Toy along the edge $x_2=-1$: \ $f=x_1+0.5$, \ $z_1=x_1$.\\
+     With $\beta=1$, $L=f-z_1=0.5$: the minimum rises from $-0.5$ to $0.5>0$.}\\[4pt]
+    {\footnotesize\color{muted} $\beta$: Lagrange multipliers; $g$: dual function. This is $\beta$-CROWN\cite{wang2021beta}.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Back to the example: choosing $\beta$ for piece A}
+  \begin{columns}[T]
+    \column{0.53\textwidth}
+    \begin{itemize}
+      \item Piece A: $\sigma_1=+1$, \ $f=x_1+2x_2+2.5$, \ $z_1=x_1+x_2+1$.
+      \item Subtract the price:\\[2pt]
+            $f-\beta z_1=(1-\beta)x_1+(2-\beta)x_2+2.5-\beta$.
+      \item Minimize over the box (worst end of each input):\\[2pt]
+            $g_A(\beta)=2.5-\beta-|1-\beta|-|2-\beta|$.
+      \item $\beta=0$ is the old bound ($-0.5$). With $\beta=1$: $g_A=0.5$, equal to the true minimum on A
+            \textcolor{okgreen}{\faCheck}.
+      \item Piece B likewise: $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$; $\beta=0.5$ gives $0.5$
+            \textcolor{okgreen}{\faCheck}.
+    \end{itemize}
+    \column{0.44\textwidth}\centering
+    \begin{tikzpicture}[x=1.75cm,y=1.35cm]
+      \fill[okgreen!15] (0.5,0) rectangle (1.5,0.62);
+      \draw[-{Stealth[length=1.2mm]},black!60] (0,-1.25) -- (0,0.75) node[left,font=\scriptsize,text=black] {$g_A(\beta)$};
+      \draw[-{Stealth[length=1.2mm]},black!60] (0,0) -- (2.35,0) node[right,font=\scriptsize,text=black] {$\beta$};
+      \draw[very thick,black!80,line join=round] (0,-0.5) -- (1,0.5) -- (2,-0.5) -- (2.2,-1.1);
+      \foreach \b in {1,2} {\draw[black!50] (\b,-0.03) -- (\b,0.03); \node[font=\scriptsize,below] at (\b,-0.03) {$\b$};}
+      \node[left,font=\scriptsize] at (0,0) {$0$};
+      \node[left,font=\scriptsize] at (0,-0.5) {$-0.5$};
+      \fill (1,0.5) circle (1.6pt) node[above right,font=\scriptsize] {$0.5$};
+      \node[font=\scriptsize,text=okgreen!50!black,align=center] at (1.0,-0.75) {$\beta\in(0.5,1.5)$\\closes piece A};
+    \end{tikzpicture}\\[2pt]
+    {\footnotesize\setlength{\tabcolsep}{5pt}
+    \begin{tabular}{@{}cccc@{}}
+      \toprule
+      $\beta$ & $0$ & $1$ & $2$ \\ \midrule
+      $g_A(\beta)$ & $-0.5$ & $\mathbf{0.5}$ & $-0.5$ \\
+      closed? & no & \textcolor{okgreen}{yes} & no \\
+      \bottomrule
+    \end{tabular}}\\[3pt]
+    \begin{takeaway}[Proved]
+      Both pieces closed $\Rightarrow$ $y_1>y_2$ for every input.
+    \end{takeaway}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Each piece is an optimization problem}
+  \begin{columns}[T]
+    \column{0.56\textwidth}
+    \begin{itemize}
+      \item In real networks, $\beta$ has one entry per split neuron, and $g$ is not smooth: its slope jumps suddenly. We cannot draw it.
+      \item Trying one $\beta$ costs one GPU pass. It tells us how good this $\beta$ is (the bound $g$) and
+            which way to move $\beta$ (the slope).
+      \item We do not need the best $\beta$. Any $\beta$ with $g(\beta)>0$ closes the piece.
+    \end{itemize}
+    \begin{keyidea}[Problem]
+      For each piece: find $\beta\ge0$ with $g(\beta)>0$, or show that none exists (then split the piece).
+    \end{keyidea}
+    \column{0.42\textwidth}\centering
+    \begin{tikzpicture}[x=0.95cm,y=0.7cm]
+      \begin{scope}
+        \fill[okgreen!12] (0,0) rectangle (4.1,1.15);
+        \gpanel{0.25}{\textbf{\textcolor{okgreen}{closable}}: some $\beta$ gives $g>0$}
+        \fill[okgreen] (1.9,0.70) circle (1.8pt);
+      \end{scope}
+      \begin{scope}[yshift=-2.75cm]
+        \fill[okgreen!12] (0,0) rectangle (4.1,1.15);
+        \gpanel{-0.75}{\textbf{\textcolor{badred}{hopeless}}: $\max_\beta g \le 0$, must split}
+      \end{scope}
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Why the choice of $\beta$ matters}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item A verifier creates \textbf{millions of pieces}. For each one, it can afford only about \textbf{20 tries} of $\beta$.
+    \item Today's verifiers ($\alpha,\beta$-CROWN, NeuralSAT) pick $\beta$ with \textbf{Adam}\cite{kingma2015}, a general-purpose optimizer.
+          It moves $\beta$ uphill by a fixed step size, no matter how close $g$ already is to $0$.
+  \end{itemize}
+  \vspace{0.2cm}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \begin{panel}[equal height group=why]{Waste 1: a provable piece is missed}
+      A good $\beta$ exists, but Adam does not find it in 20 tries. The piece is split anyway, creating more pieces.
+    \end{panel}
+    \column{0.48\textwidth}
+    \begin{panel}[equal height group=why]{Waste 2: a hopeless piece is tried anyway}
+      No $\beta$ can prove the piece, yet Adam still spends all 20 tries before splitting it.
+    \end{panel}
+  \end{columns}
+  \source{\cite{kingma2015} D. P. Kingma and J. Ba. Adam: A method for stochastic optimization. ICLR 2015.}
+\end{frame}
+
+% =====================================================================
+\section{Approach}
+% =====================================================================
+
+\begin{frame}[t]{What each try tells us: a cut}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \begin{itemize}\setlength{\itemsep}{0.4em}
+      \item Each try of $\beta$ gives the value $g(\beta)$ and the slope. The straight line through that point,
+            with that slope, is a \hl{cut}: a \emph{ceiling line} for $g$.
+            {\footnotesize\color{muted}(Not a ReLU split: a cut is about $\beta$, not about the inputs.)}
+      \item $g$ has one peak and no dips (it is \hl{concave}). Proved for $\le2$ hidden layers; in practice it nearly always holds.
+      \item So a cut never goes below $g$. Together, the cuts form a \hl{roof} over $g$.
+      \item The roof tells us:
+            \begin{itemize}
+              \item where $g$ may reach $0$ $\Rightarrow$ where to try next;
+              \item if the roof is below $0$ everywhere $\Rightarrow$ the piece is hopeless.
+            \end{itemize}
+    \end{itemize}
+    \column{0.42\textwidth}\centering
+    \begin{tikzpicture}[x=1.0cm,y=1.1cm]
+      \draw[-{Stealth[length=1.2mm]},black!60] (0,-1.0) -- (0,1.5) node[left,font=\scriptsize,text=black] {$g(\beta)$};
+      \draw[-{Stealth[length=1.2mm]},black!60] (0,0) -- (4.4,0) node[right,font=\scriptsize,text=black] {$\beta$};
+      \node[left,font=\scriptsize] at (0,0) {$0$};
+      \draw[cadamlong,thick,dashed] (0,-0.65) -- (2.8,1.31);
+      \draw[cadamlong,thick,dashed] (1.6,1.31) -- (4.2,-0.51);
+      \draw[very thick,black!80,domain=0:4.2,smooth,samples=40] plot (\x,{0.4-0.25*(\x-2.2)^2});
+      \fill[cadamlong] (0.8,-0.09) circle (1.8pt) node[below right,font=\scriptsize] {try 1};
+      \fill[cadamlong] (3.6,-0.09) circle (1.8pt) node[below left,font=\scriptsize] {try 2};
+      \node[font=\scriptsize,text=cadamlong,anchor=south] at (2.2,1.33) {roof (two cuts)};
+      \node[font=\scriptsize,anchor=north] at (2.2,0.35) {$g$};
+    \end{tikzpicture}\\[2pt]
+    {\footnotesize illustration only: the cuts (dashed) always lie above $g$ (solid)}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Our method: \xl{}}
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Keep every cut so far (up to 10): together they form the roof over $g$ (a bundle method\cite{lemarechal1995}).
+    \item Next try: the closest $\beta$ where the roof reaches a target height $t$ (a little above $0$).
+    \item If the roof cannot reach $t$ anywhere, lower $t$. Nothing to tune; 20 tries, like Adam.
+  \end{itemize}
+  \vspace{0.1cm}
+  \newcommand{\xlbase}{%
+    \draw[black!40] (0,0) -- (5,0); \node[font=\scriptsize,left] at (0,0) {$0$};
+    \draw[cxl,dashed,thick] (0,0.25) -- (5,0.25) node[right,font=\scriptsize] {$t$};
+    \draw[thick,black!75,domain=0:5,smooth,samples=40] plot (\x,{0.5-0.25*(\x-3)^2});
+    \node[font=\scriptsize,text=black!70] at (4.55,-0.2) {$g$};}
+  \begin{columns}[T]
+    \column{0.32\textwidth}\centering
+    \begin{tikzpicture}[x=0.85cm,y=0.78cm]
+      \clip (-0.4,-1.95) rectangle (5.4,1.4);
+      \xlbase
+      \draw[cadamlong,thick,dashed] (0,-1.75) -- (1.9,1.1) node[left,font=\scriptsize] {cut 1};
+      \fill[cadamlong] (0,-1.75) circle (2pt) node[right,font=\scriptsize,text=black] {try 1};
+      \fill[cxl] (1.333,0.25) circle (1.6pt);
+      \draw[-{Stealth[length=1.6mm]},cxl,thick] (0.15,-1.6) to[bend right=20] (1.25,-0.3);
+    \end{tikzpicture}\\
+    {\scriptsize \textbf{Try 1}: $g<0$. Cut 1 reaches $t$ at $\beta\approx1.3$: go there.}
+    \column{0.32\textwidth}\centering
+    \begin{tikzpicture}[x=0.85cm,y=0.78cm]
+      \clip (-0.4,-1.95) rectangle (5.4,1.4);
+      \xlbase
+      \draw[cadamlong!45,dashed] (0,-1.75) -- (1.9,1.1);
+      \fill[cadamlong!45] (0,-1.75) circle (1.6pt);
+      \draw[cadamlong,thick,dashed] (0.6,-0.805) -- (3.0,1.194) node[left,font=\scriptsize] {cut 2};
+      \fill[cadamlong] (1.333,-0.194) circle (2pt) node[below right,font=\scriptsize,text=black] {try 2};
+      \fill[cxl] (1.867,0.25) circle (1.6pt);
+      \draw[-{Stealth[length=1.6mm]},cxl,thick] (1.4,-0.32) to[bend right=35] (1.85,0.08);
+    \end{tikzpicture}\\
+    {\scriptsize \textbf{Try 2}: still $g<0$. Roof (both cuts) reaches $t$ at $\beta\approx1.9$: go there.}
+    \column{0.32\textwidth}\centering
+    \begin{tikzpicture}[x=0.85cm,y=0.78cm]
+      \clip (-0.4,-1.95) rectangle (5.4,1.4);
+      \xlbase
+      \draw[cadamlong!45,dashed] (0,-1.75) -- (1.9,1.1);
+      \draw[cadamlong!45,dashed] (0.6,-0.805) -- (3.0,1.194);
+      \fill[cadamlong!45] (0,-1.75) circle (1.6pt);
+      \fill[cadamlong!45] (1.333,-0.194) circle (1.6pt);
+      \fill[okgreen!45!black] (1.867,0.179) circle (2.2pt) node[above left,font=\scriptsize,text=okgreen!40!black] {try 3};
+    \end{tikzpicture}\\
+    {\scriptsize \textbf{Try 3}: $g>0$. \textcolor{okgreen}{Piece proved} \textcolor{okgreen}{\faCheck}}
+  \end{columns}
+  \vspace{0.1cm}
+  {\footnotesize\color{muted} Illustration on a smooth example. Each try adds a cut, and the roof gets closer to $g$.}
+  \source{\cite{lemarechal1995} C. Lemar\'echal, A. Nemirovskii, and Y. Nesterov. New variants of bundle methods. Math. Programming, 1995.}
+\end{frame}
+
+\begin{frame}[t]{Stop hopeless pieces early}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+    \begin{itemize}\setlength{\itemsep}{0.5em}
+      \item The roof is always above $g$.
+      \item So if the roof is below $0$ everywhere, $g$ can never reach $0$: the piece is \hl{hopeless}.
+            Stop and split it now, instead of spending all 20 tries.
+      \item This is a proof, not a guess. We use it only where concavity is proved, with a small margin for
+            rounding errors.
+    \end{itemize}
+    \column{0.48\textwidth}\centering
+    \begin{tikzpicture}[x=0.95cm,y=1.55cm]
+      \clip (-0.5,-1.85) rectangle (5.6,0.65);
+      \draw[black!40] (0,0) -- (5,0); \node[font=\scriptsize,left] at (0,0) {$0$};
+      \draw[thick,black!75,domain=0.4:4.6,smooth,samples=40] plot (\x,{-0.4-0.3*(\x-2.5)^2});
+      \node[font=\scriptsize,text=black!70] at (4.75,-1.35) {$g$};
+      \draw[cadamlong,thick,dashed] (0.4,-1.216) -- (2.5,-0.208) -- (4.6,-1.216);
+      \fill[cadamlong] (1.7,-0.592) circle (2pt) node[left=3pt,font=\scriptsize,text=black] {try 1};
+      \fill[cadamlong] (3.3,-0.592) circle (2pt) node[right=3pt,font=\scriptsize,text=black] {try 2};
+      \fill[badred] (2.5,-0.208) circle (2pt);
+      \draw[badred,-{Stealth[length=1.4mm]}] (3.55,0.38) -- (2.6,-0.15);
+      \node[font=\scriptsize,text=badred,anchor=west] at (3.55,0.4) {roof peak $<0$};
+      \node[font=\scriptsize,text=cadamlong,anchor=east] at (1.25,-0.75) {roof};
+    \end{tikzpicture}\\[2pt]
+    {\footnotesize After 2 tries, the roof (two cuts) peaks below $0$.\\
+     $\Rightarrow$ no $\beta$ can work: \textcolor{badred}{hopeless}.}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Results}
+% =====================================================================
+
+\begin{frame}[t]{Setup}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item 10 networks from standard benchmarks (VNN-COMP): MNIST ($256\times2/4/6$), oval21 (3 nets), CORA (2 nets), ReLUSplitter (2 nets).
+    \item We compare \xl{} against Adam as used by $\alpha,\beta$-CROWN and NeuralSAT (20 tries), and a stronger Adam with 100 tries.
+    \item Two tests:
+    \begin{itemize}
+      \item \textbf{Same pieces}: give every method the exact same pieces; count how many each proves.
+      \item \textbf{End to end}: run the full verifier, 60\,s per instance; count solved instances.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{Same pieces: how many does each method prove?}
+  \centering
+  \includegraphics[width=0.93\textwidth]{pieces_closed.pdf}
+  \begin{itemize}
+    \item MNIST networks: \xl{} proves \hl{3--9$\times$} more pieces than Adam (MNIST $256\times4$: 6{,}123 vs 650).
+    \item oval21, ReLUSplitter: all methods prove the same pieces.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{Same pieces: stopping hopeless pieces early}
+  \begin{columns}[T]
+    \column{0.55\textwidth}\centering
+    {\small MNIST $256\times2$: 2{,}594 hopeless pieces, 20 tries allowed}\\[6pt]
+    {\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{@{}lcc@{}}
+      \toprule
+      method & stopped early & tries spent \\ \midrule
+      Adam ($\alpha,\beta$-CROWN) & 0\% & 20 \\
+      Adam (NeuralSAT) & 0\% & 16.6 \\
+      % Adam + our stop test & 61\% & 9.9 \\
+      \textbf{\xl{}} & \textbf{99.7\%} & \textbf{3.1} \\
+      \bottomrule
+    \end{tabular}}
+    \column{0.42\textwidth}
+    \begin{itemize}\setlength{\itemsep}{0.5em}
+      \item \xl{} recognizes almost every hopeless piece after about \hl{3 tries}.
+      \item Same on CORA CIFAR-10, where almost every piece is hopeless: 964 of 1{,}014 stopped after 3.8 tries (Adam: 17.6).
+      \item \hl{No false stops}: no piece we gave up on could be proved.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{End to end: MNIST $256\times2$ (54 instances, 60\,s each)}
+  \centering
+  \includegraphics[width=0.93\textwidth]{cactus_mnist256x2.pdf}
+  \begin{itemize}
+    \item \xl{} solves \hl{all 54}, in 105\,s total. Adam (20 tries) solves 42, in about 745\,s.
+    \item Adam with 100 tries solves 52, and is still $3.3\times$ slower than \xl{}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{End to end: all networks (60\,s per instance)}
+  \begin{columns}[T]
+    \column{0.58\textwidth}\centering
+    {\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{@{}lrccc@{}}
+      \toprule
+      & & \multicolumn{3}{c}{instances solved} \\ \cmidrule(l){3-5}
+      network & inst. & Adam 20 & Adam 100 & \xl{} \\ \midrule
+      MNIST $256\times2$ & 54 & 42 & 52 & \textbf{54} \\
+      MNIST $256\times4$ & 30 & 8 & \textbf{15} & 14 \\
+      MNIST $256\times6$ & 15 & 2 & 2 & 2 \\
+      CORA MNIST & 2 & 2 & 2 & 2 \\
+      CORA CIFAR-10 & 49 & \textbf{14} & 13 & \textbf{14} \\
+      ReLUSplitter & 16 & 16 & 16 & 16 \\
+      oval21 base & 22 & \textbf{19} & 18 & 18 \\
+      oval21 wide & 24 & \textbf{16} & 15 & \textbf{16} \\
+      oval21 deep & 24 & 20 & 20 & 20 \\
+      \bottomrule
+    \end{tabular}}
+    \column{0.40\textwidth}
+    \begin{itemize}\setlength{\itemsep}{0.5em}
+      \item Big wins on MNIST $256\times2$ and $256\times4$.
+      \item Elsewhere: the same number solved, up to $1.2\times$ slower.
+      \item Never more than one instance behind the best method.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{When does \xl{} help?}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \begin{itemize}\setlength{\itemsep}{0.6em}
+      \item Key question: does Adam stop far from the best $\beta$? We measure this as \hl{headroom}: how much
+            better Adam's bound gets with 100 tries instead of 20.
+      \item \textbf{Large headroom} (red): Adam stops short, and \xl{} proves 3--9$\times$ more pieces.
+      \item \textbf{No headroom} (blue): Adam already finds the best $\beta$. \xl{} ties, and is 10--20\% slower.
+    \end{itemize}
+    \column{0.45\textwidth}\centering
+    \includegraphics[width=\linewidth]{headroom.pdf}
+  \end{columns}
+\end{frame}
+
+{\setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering]
+  \centering\vfill
+  {\Huge Thank you for your attention}\\[0.5cm]
+  \includegraphics[height=1.3cm]{gmu_logo.png}
+  \vfill
+\end{frame}}
+
+% References: not shown as a slide; processed into a discarded box so that citation numbers resolve.
+\setbox0=\vbox{%
+  \scriptsize
+  \begin{thebibliography}{99}
+    \bibitem{zhong2022shadows} Y.~Zhong, X.~Liu, D.~Zhai, J.~Jiang, and X.~Ji, ``Shadows can be dangerous,'' CVPR 2022.
+    \bibitem{zhang2018efficient} H.~Zhang et al., ``Efficient neural network robustness certification with general activation functions,'' NeurIPS 2018.
+    \bibitem{xu2020automatic} K.~Xu et al., ``Automatic perturbation analysis for scalable certified robustness and beyond,'' NeurIPS 2020.
+    \bibitem{wang2018efficient} S.~Wang et al., ``Efficient formal safety analysis of neural networks,'' NeurIPS 2018.
+    \bibitem{duong2024harnessing} H.~Duong et al., ``Harnessing neuron stability to improve DNN verification,'' FSE 2024.
+    \bibitem{wang2021beta} S.~Wang et al., ``Beta-CROWN,'' NeurIPS 2021.
+    \bibitem{kingma2015} D.~P. Kingma and J.~Ba, ``Adam,'' ICLR 2015.
+    \bibitem{polyak1969} B.~T. Polyak, ``Minimization of unsmooth functionals,'' 1969.
+    \bibitem{lemarechal1995} C.~Lemar\'echal, A.~Nemirovskii, and Y.~Nesterov, ``New variants of bundle methods,'' 1995.
+  \end{thebibliography}
+}
+
+\end{document}

@@ -1,0 +1,1 @@
+[["mnist256x2_prop_12_0.03_y0", "onnx/mnist-net_256x2.onnx", "vnnlib/prop_12_0.03.vnnlib", 0], ["mnist256x2_prop_12_0.03_y1", "onnx/mnist-net_256x2.onnx", "vnnlib/prop_12_0.03.vnnlib", 1]]

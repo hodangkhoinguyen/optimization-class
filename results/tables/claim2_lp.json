@@ -1,0 +1,6 @@
+{
+ "n": 123,
+ "max_abs_highs_vs_gurobi": 1.609823385706477e-15,
+ "max_lp_minus_g_at_dual": 2.9976021664879227e-15,
+ "min_lp_minus_g_at_dual": -8.104628079763643e-15
+}

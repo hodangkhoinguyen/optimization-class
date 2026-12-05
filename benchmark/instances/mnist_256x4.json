@@ -1,0 +1,101 @@
+[
+ {
+  "name": "prop_2_0.03_y6",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_2_0.03.vnnlib",
+  "t": 4,
+  "j": 6,
+  "root_lb": -0.2386201258792881,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_2_0.03_y8",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_2_0.03.vnnlib",
+  "t": 4,
+  "j": 8,
+  "root_lb": -0.05639385097976729,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y1",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 1,
+  "root_lb": -1.3666347439713087,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y2",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 2,
+  "root_lb": -1.5424140620774538,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y3",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 3,
+  "root_lb": -1.3027437016003864,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y4",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 4,
+  "root_lb": -1.4982710875526248,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y5",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 5,
+  "root_lb": -1.379942930531232,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y6",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 6,
+  "root_lb": -1.6017986372322712,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y7",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 7,
+  "root_lb": -1.8560031276411508,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y8",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 8,
+  "root_lb": -1.5240989066510504,
+  "benchmark": "mnist_fc"
+ },
+ {
+  "name": "prop_3_0.05_y9",
+  "onnx": "onnx/mnist-net_256x4.onnx",
+  "vnnlib": "vnnlib/prop_3_0.05.vnnlib",
+  "t": 0,
+  "j": 9,
+  "root_lb": -1.4834796786040128,
+  "benchmark": "mnist_fc"
+ }
+]

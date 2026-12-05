@@ -1,0 +1,4 @@
+onnx/mnist-net_256x2.onnx,vnnlib/prop_12_0.05_y0.vnnlib,120
+onnx/mnist-net_256x2.onnx,vnnlib/prop_5_0.05_y2.vnnlib,120
+onnx/mnist-net_256x2.onnx,vnnlib/prop_12_0.03_y0.vnnlib,120
+onnx/mnist-net_256x2.onnx,vnnlib/prop_5_0.05_y9.vnnlib,120
