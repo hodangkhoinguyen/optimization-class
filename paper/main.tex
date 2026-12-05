@@ -115,14 +115,35 @@ $f=1-0.5x_1+0.5x_2$), written $\sigma_1z_1\ge0$ with $\sigma_1=\pm1$. The bounds
 because bound propagation minimizes over the whole box: A's bound comes from $(-1,-1)$, which lies in B, and
 B's from $(1,-1)$, which lies in A (\cref{fig:toy}(b)).
 
-\emph{Lagrange multipliers.} Minimize over the box the Lagrangian $L(x,\beta)=f(x)-\sum_j\beta_j\sigma_jz_j(x)$
-with $\beta\ge0$. The extra term raises $f$ outside the piece and lowers it inside, so
+\emph{Lagrange multipliers.} Bound propagation can only minimize over the box, so instead of changing
+\emph{where} we minimize, we change \emph{what} we minimize. Over the box, minimize the Lagrangian
+$L(x,\beta)=f(x)-\sum_j\beta_j\sigma_jz_j(x)$ with $\beta\ge0$, and let
 \[
-  g(\beta)=\min_{x\in\text{box}}L(x,\beta)\le\min_{x\in\text{piece}}f(x)\quad\text{for every }\beta\ge0 .
+  g(\beta)=\min_{x\in\text{box}}L(x,\beta)\le\min_{x\in\text{piece}}L(x,\beta)\le\min_{x\in\text{piece}}f(x)\quad\text{for every }\beta\ge0 .
 \]
-This is the $\beta$-CROWN bound~\citep{wang2021beta}. On A, $g_A(\beta)=2.5-\beta-|1-\beta|-|2-\beta|$, positive
-for $\beta\in(0.5,1.5)$ and equal to $0.5$ at $\beta=1$ (\cref{fig:toy}(c)). On B,
-$g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$. Both pieces close: proved.
+The second inequality holds because $\sigma_jz_j\ge0$ inside the piece, so the extra term only lowers $f$
+there. Outside the piece $\sigma_jz_j<0$, so the term raises $f$: the wrong-piece points that caused the bad
+bound are pushed up. This is the $\beta$-CROWN bound~\citep{wang2021beta}; $\beta<0$ is not allowed, since it
+would raise $f$ inside the piece and the bound would no longer be safe.
+
+\emph{Why not take $\beta\to\infty$?} The term is linear in $z$, so it acts on \emph{every} point of the box:
+it raises points outside the piece but also lowers points inside it, both in proportion to $\beta$. On A,
+with $f=x_1+2x_2+2.5$, $L=(1-\beta)x_1+(2-\beta)x_2+2.5-\beta$ is linear in $x$, so its minimum is at a corner:
+\[
+  \underbrace{-0.5+\beta}_{(-1,-1),\ z_1=-1\ \text{(outside)}},\qquad
+  \underbrace{1.5-\beta}_{(1,-1),\ z_1=1\ \text{(inside)}},\qquad
+  \underbrace{3.5-\beta}_{(-1,1),\ z_1=1\ \text{(inside)}},\qquad
+  \underbrace{5.5-3\beta}_{(1,1),\ z_1=3\ \text{(inside)}}.
+\]
+$g_A(\beta)$ is the lowest of these lines, $g_A(\beta)=2.5-\beta-|1-\beta|-|2-\beta|$ (\cref{fig:toy}(c)).
+It needs $\beta>0.5$ to lift the outside corner above $0$ and $\beta<1.5$ to keep the inside corner above
+$0$; it is positive exactly for $\beta\in(0.5,1.5)$, peaks at $0.5$ at $\beta=1$, and equals $5.5-3\beta\to-\infty$
+for $\beta\ge2$. So $\beta$ must \emph{balance} the two effects, and choosing it is an optimization problem.
+A penalty that charges only outside, $\beta\max(0,-\sigma_jz_j)$, would allow $\beta\to\infty$, but it is
+itself a ReLU of $z_j$, the very nonlinearity we split, so bound propagation would have to relax it again.
+The linear term keeps $L$ in the form that bound propagation handles; the price is that $\beta$ must be tuned.
+
+On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$. Both pieces close: proved.
 
 \begin{figure}[t]
   \centering
@@ -224,6 +245,12 @@ contributes
 \end{equation}
 Minimizing the result over the box gives $g(\beta)\le\min_Ff$ for every $\beta\ge0$, so any $\beta$ is sound;
 the optimizer only decides how many pieces close.
+
+\paragraph{Why $\beta$ has a finite best value.} For a fixed $x$, $L(x,\beta)$ is affine in $\beta$ with slope
+$-\sigma_jz_j(x)$ in $\beta_j$: raising $\beta_j$ raises $L$ at points outside the piece ($\sigma_jz_j<0$) and lowers it
+at points inside ($\sigma_jz_j>0$). Unless the piece is degenerate ($\sigma_jz_j\le0$ on the whole box), the box
+contains a point $\bar x$ with $\sigma_jz_j(\bar x)>0$, and along $\beta_j\to\infty$, $g(\beta)\le\min_{\text{box}}L\le L(\bar x,\beta)\to-\infty$.
+Hence $\beta=0$ (no Lagrangian) and $\beta\to\infty$ both give weak bounds, and the useful $\beta$ lies in between.
 
 \begin{proposition}[Concavity]\label{prop:concave}
 Let $j^\star$ be the deepest layer with a split. If at most one layer $i^\star<j^\star$ has unstable unsplit
