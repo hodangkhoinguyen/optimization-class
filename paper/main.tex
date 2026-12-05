@@ -68,8 +68,7 @@
 \paragraph{Executive summary.}
 Deep neural networks (DNNs) are increasingly deployed in mission-critical tasks.
 Formal verification for DNNs has emerged to ensure their safety and robustness.
-Modern DNN verifiers use branch and bound (BaB) to scale: they split neurons, dividing the input region into
-many \emph{pieces}, but plain bound propagation cannot use the new split constraints.
+Modern DNN verifiers use branch and bound (BaB) to scale: they split neurons, but plain bound propagation cannot use the new split constraints.
 \crown{} encodes the splits with optimizable Lagrange multipliers $\beta\ge0$.
 On each piece, it chooses $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves the piece safe.
 It does this with a fixed budget of about 20 Adam steps. Therefore, two kinds of work are wasted:
