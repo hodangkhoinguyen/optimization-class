@@ -66,13 +66,13 @@
 \thispagestyle{empty}
 
 \paragraph{Executive summary.}
-Deep neural networks (DNN) are increasingly deployed in critical-mission tasks.
+Deep neural networks (DNNs) are increasingly deployed in mission-critical tasks.
 Formal verification for DNNs has emerged to ensure their safety and robustness.
-Modern DNN verifiers employ branch-and-bound (BaB) strategy for scalability purpose.
-Branching introduces neuron splits, but general bound propagation does not handle these new constraints.
-The previous work, \crown{}, encodes neuron splits via optimizable parameters $\beta$ constructed from either primal or dual space.
-On each split, it choose Lagrange multipliers $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves the branch safe.
-They do this with a fixed number of Adam steps. Therefore, two kinds of work are wasted:
+Modern DNN verifiers use branch and bound (BaB) to scale: they split neurons, dividing the input region into
+many \emph{pieces}, but plain bound propagation cannot use the new split constraints.
+\crown{} encodes the splits with optimizable Lagrange multipliers $\beta\ge0$.
+On each piece, it chooses $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves the piece safe.
+It does this with a fixed budget of about 20 Adam steps. Therefore, two kinds of work are wasted:
 provable pieces are missed, and hopeless pieces get all 20 steps.
 
 \emph{Approach.} Each evaluation of $g$ gives a \emph{cut}, a line that lies above $g$; together the cuts form
@@ -81,7 +81,7 @@ Our method, \tool{}, moves to the closest $\beta$ where the roof reaches a posit
 When the roof is below $0$ everywhere, \tool{} stops because the piece is then provably hopeless.
 We also evaluate Polyak and smoothing methods.
 
-\emph{Findings.} (1) On the same branching order, \tool{} proves 3--9$\times$ more branches than Adam on the MNIST networks
+\emph{Findings.} (1) On the same pieces, \tool{} proves 3--9$\times$ more pieces than Adam on the MNIST networks
 and ties elsewhere (\autoref{fig:cover}). (2) It stops 99.7\% of hopeless pieces after 3.1 tries, with no false
 stop. (3) On MNIST $256\times2$ it solves 54/54 instances in 105\,s; Adam solves 42 in about 745\,s, and
 Adam with 100 steps solves 52 and is 3.3$\times$ slower.
