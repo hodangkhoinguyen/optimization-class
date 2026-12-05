@@ -2,6 +2,7 @@
 *.pdf
 !paper/figures/*.pdf
 !slide/figures/*.pdf
+!paper/requirement.pdf
 
 # Python
 __pycache__/
