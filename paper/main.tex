@@ -73,7 +73,7 @@ Formal verification for DNNs has emerged to ensure their safety and robustness.
 Modern DNN verifiers use branch and bound (BaB) to scale: they split neurons, but plain bound propagation cannot use the new split constraints.
 \crown{} encodes the splits with optimizable Lagrange multipliers $\beta$.
 On each subdomain, it chooses $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves it safe.
-It does this with a fixed budget of about 20 Adam steps, so two kinds of work are wasted:
+It does this with a fixed budget of about 20 Adam steps, so two factors are wasted:
 provable subdomains are missed, and hopeless subdomains get all 20 steps.
 
 \emph{Approach.} Each evaluation of $g$ gives a \emph{cut}, a line that lies above $g$; together the cuts form
@@ -105,23 +105,25 @@ Adam with 100 steps solves 52 and is 3.3$\times$ slower.
 \section{Introduction}
 %======================================================================
 
-Neural networks are increasingly deployed in safety-critical systems. However, testing can only show that a
-network behaves correctly on the inputs we try. A neural network verifier instead proves that a property holds
-for \emph{every} input in a region $\X$, or finds a counterexample. We write the property as a margin $f(x)$,
-and it holds when $\min_{x\in\X}f(x)>0$.
+Neural networks are increasingly deployed in safety-critical systems.
+Testing alone can only show that a network behaves correctly on the selected inputs we try.
+A neural network verifier instead proves that a property holds for \emph{every} input in a region $\X$, or finds a counterexample.
+We write the property as a margin $f(x)$, and it holds when $\min_{x\in\X}f(x)>0$.
 
 \paragraph{Running example.} In the network of \autoref{fig:toy}(a), $z_1=x_1+x_2+1$, $z_2=x_1-x_2+3$,
-$h_j=\max(0,z_j)$, and on $\X=[-1,1]^2$ we want $f=y_1-y_2=1.5h_1-0.5h_2+2.5>0$. The true minimum is $0.5$, at
-$(0,-1)$.
+$h_j=\max(0,z_j)$.
+The property is on $\X=[-1,1]^2$, the class 1 is always classified.
+In other words, we want to prove $f=y_1-y_2=1.5h_1-0.5h_2+2.5>0$. The true minimum is $0.5$, at $(0,-1)$.
 
-\emph{Bound propagation.} Over the box, $z_2\in[1,5]$, so $h_2=z_2$ is linear; $z_1\in[-1,3]$, so $h_1$ is
-\emph{unstable}. It is replaced by a lower line ($h_1\ge z_1$ or $h_1\ge0$)~\citep{zhang2018crown}, giving
+\emph{Bound propagation.} Over the box, $z_2\in[1,5]$ is always positive, so $h_2=z_2$ is linear; $z_1\in[-1,3]$, so $h_1$ is
+\emph{unstable}, so it is then relaxed by linear bounds. The lower line ($h_1\ge z_1$ or $h_1\ge0$)~\citep{zhang2018crown} gives
 lower bounds $-0.5$ and $0$. Neither is positive, so the result is unknown.
 
-\emph{Branch and bound.} Branch and bound (BaB) splits $h_1$ into two \emph{subdomains} (also called branches): A ($z_1\ge0$, $f=x_1+2x_2+2.5$) and B ($z_1\le0$,
-$f=1-0.5x_1+0.5x_2$), written $\sigma_1z_1\ge0$ with $\sigma_1=\pm1$. The bounds are again $-0.5$ and $0$,
-because bound propagation minimizes over the whole box: A's bound comes from $(-1,-1)$, which lies in B, and
-B's from $(1,-1)$, which lies in A (\autoref{fig:toy}(b)).
+\emph{Branch and bound.} Branch and bound (BaB) splits $h_1$ into two exact \emph{subdomains}: A ($z_1\ge0$, $f=x_1+2x_2+2.5$) and B ($z_1\le0$,
+$f=1-0.5x_1+0.5x_2$), written $\sigma_1z_1\ge0$ with $\sigma_1=\pm1$.
+Using the whole input box $\X=[-1,1]^2$ leads to lower bounds $-0.5$ and $0$ again.
+However, with the new subdomain constraint, not every input in the original region results in each subdomain A and B.
+As shown in \autoref{fig:toy}(b), A's bound comes from $(-1,-1)$, which lies in B, and B's from $(1,-1)$, which lies in A.
 
 \emph{Lagrange multipliers.} Bound propagation can only minimize over the box, so instead of changing
 \emph{where} we minimize, we change \emph{what} we minimize. Over the box, minimize the Lagrangian
@@ -151,7 +153,7 @@ A penalty that charges only outside, $\beta\max(0,-\sigma_jz_j)$, would allow $\
 itself a ReLU of $z_j$, the very nonlinearity we split, so bound propagation would have to relax it again.
 The linear term keeps $L$ in the form that bound propagation handles; the price is that $\beta$ must be tuned.
 
-On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$. Both subdomains close: proved.
+On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$, which then proves for both subdomains.
 
 \begin{figure}[t]
   \centering
@@ -221,7 +223,7 @@ for each subdomain:
   \text{find } \beta\ge 0 \text{ with } g(\beta)>0, \qquad\text{or show } \gs=\sup_{\beta\ge0}g(\beta)\le0 .
 \end{equation}
 A subdomain is \emph{closable} if $\gs>0$ and \emph{hopeless} otherwise. Verifiers process millions of branches and
-afford about 20 tries each. \crown{} and \neuralsat{} use Adam~\citep{kingma2015}, which moves uphill
+use 20 tries each. \crown{} and \neuralsat{} use Adam~\citep{kingma2015}, which moves uphill
 with a preset step size and uses the threshold only to stop. Consequently, closable subdomains are missed (waste~1) and
 hopeless ones use all 20 tries (waste~2).
 
@@ -608,17 +610,17 @@ never solved more than \tool{} alone and cost 4--23\% time. At 600\,s, 100-step 
 $256\times4$; the hardest sets run out of GPU memory for every method.
 
 %======================================================================
-\section{Related Work}\label{sec:related}
-%======================================================================
+% \section{Related Work}\label{sec:related}
+% %======================================================================
 
-\paragraph{Dual optimization in verification.} The function $g$ is a Lagrangian dual function. Dual approaches
-to verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam,
-and GCP-CROWN~\citep{zhang2022gcp} adds cuts to the \emph{relaxation}, not to $g$.
+% \paragraph{Dual optimization in verification.} The function $g$ is a Lagrangian dual function. Dual approaches
+% to verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam,
+% and GCP-CROWN~\citep{zhang2022gcp} adds cuts to the \emph{relaxation}, not to $g$.
 
-\paragraph{Target-value methods.} Target-value steps are classical in operations research, e.g., Polyak's
-step~\citep{polyak1969}, Lagrangian relaxation in branch and bound~\citep{held1974,fisher1981}, and level
-bundle methods~\citep{lemarechal1995,kiwiel1995}. In contrast, our approach brings the target into the
-verifier's inner loop and uses the cuts to stop hopeless subdomains early.
+% \paragraph{Target-value methods.} Target-value steps are classical in operations research, e.g., Polyak's
+% step~\citep{polyak1969}, Lagrangian relaxation in branch and bound~\citep{held1974,fisher1981}, and level
+% bundle methods~\citep{lemarechal1995,kiwiel1995}. In contrast, our approach brings the target into the
+% verifier's inner loop and uses the cuts to stop hopeless subdomains early.
 
 %======================================================================
 \section{Discussion and Conclusions}
@@ -641,8 +643,8 @@ re-optimizes $\alpha$); networks are fully connected; our best-point variant is 
 margins are floating-point, not rigorous. In future work, we plan to integrate \tool{} into \crown{}, find a
 cheap signal for Adam's headroom, and explain why $g$ is nearly concave on deep networks.
 
-\paragraph{Code.} All code, raw results, and scripts are submitted with this report (\texttt{tool/},
-\texttt{benchmark/}, \texttt{scripts/}, \texttt{results/}).
+% \paragraph{Code.} All code, raw results, and scripts are submitted with this report (\texttt{tool/},
+% \texttt{benchmark/}, \texttt{scripts/}, \texttt{results/}).
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
