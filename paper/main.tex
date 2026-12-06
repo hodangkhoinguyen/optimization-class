@@ -103,9 +103,8 @@ Adam with 100 steps solves 52 and is 3.3$\times$ slower.
 \section{Introduction}
 %======================================================================
 
-A DNN verifier proves whether a neural network satisfies a property for \emph{every} input in a region $\X$ or finds
-a counterexample. We write the property as a margin $f(x)$; it holds iff $\min_{x\in\X}f(x)>0$.
-Computing this minimum exactly is NP-hard because every ReLU has two cases.
+A DNN verifier proves whether a neural network satisfies a property for \emph{every} input in a region $\X$ 
+or finds a counterexample. We write the property as a margin $f(x)$, and it holds when $\min_{x\in\X}f(x)>0$.
 
 \paragraph{Running example.} In the network of \cref{fig:toy}(a), $z_1=x_1+x_2+1$, $z_2=x_1-x_2+3$,
 $h_j=\max(0,z_j)$, and on $\X=[-1,1]^2$ we want $f=y_1-y_2=1.5h_1-0.5h_2+2.5>0$. The true minimum is $0.5$, at
@@ -115,7 +114,7 @@ $(0,-1)$.
 \emph{unstable}. It is replaced by a lower line ($h_1\ge z_1$ or $h_1\ge0$)~\citep{zhang2018crown}, giving
 lower bounds $-0.5$ and $0$. Neither is positive: unknown.
 
-\emph{Branch and bound.} Split $h_1$: piece A ($z_1\ge0$, $f=x_1+2x_2+2.5$) and piece B ($z_1\le0$,
+\emph{Branch.} Split $h_1$: piece A ($z_1\ge0$, $f=x_1+2x_2+2.5$) and piece B ($z_1\le0$,
 $f=1-0.5x_1+0.5x_2$), written $\sigma_1z_1\ge0$ with $\sigma_1=\pm1$. The bounds are again $-0.5$ and $0$,
 because bound propagation minimizes over the whole box: A's bound comes from $(-1,-1)$, which lies in B, and
 B's from $(1,-1)$, which lies in A (\cref{fig:toy}(b)).
