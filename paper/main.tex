@@ -80,7 +80,6 @@ provable subdomains are missed, and hopeless subdomains get all 20 steps.
 a \emph{roof} over $g$.
 Our method, \tool{}, moves to the closest $\beta$ where the roof reaches a positive target.
 When the roof is below $0$ everywhere, \tool{} stops because the subdomain is then provably hopeless.
-We also evaluate Polyak and smoothing methods.
 
 \emph{Findings.} (1) On the same subdomains, \tool{} proves 3--9$\times$ more branches than Adam on the MNIST networks
 and ties elsewhere (\autoref{fig:cover}). (2) It stops 99.7\% of hopeless subdomains after 3.1 tries, with no false
@@ -233,9 +232,7 @@ no $\beta$ can. Our contributions include:
 \begin{itemize}
   \item a proof that $g$ is concave for networks with two hidden layers (\autoref{sec:structure});
   \item \tool{}, a target-aware level bundle method with a certificate for hopeless subdomains, and its proofs
-  (\autoref{sec:approach} and~\autoref{sec:proofs});
-  \item an analysis of two simpler alternatives: Polyak's target step can fail even when $\gs>0$, which we
-  characterize with a tight window theorem, and smoothing gives an $O(1/k)$ rate (\autoref{sec:alternatives}); and
+  (\autoref{sec:approach} and~\autoref{sec:proofs}); and
   \item an evaluation on ten networks that explains when \tool{} helps (\autoref{sec:experiments}).
 \end{itemize}
 
@@ -396,11 +393,6 @@ instead of 0.95. (ii) Projecting the best point rather than the latest one, as i
 methods~\citep{kiwiel1995}, was needed on deep leaves. (iii) Adam and \tool{} evaluate $g$ with the same compiled
 CUDA graph.
 
-\paragraph{Simpler alternatives.} We also study two simpler ways to use the structure of $g$. \emph{Polyak:} $\beta_{k+1}=\Pi_{\R_+}\big(\beta_k+\tfrac{(t-g_k)^+}{\|s_k\|^2}s_k\big)$,
-$t=\tau+\delta$: a single cut, with clipping to $\beta\ge0$ instead of exact projection. \emph{Smoothing:} for one hidden layer,
-$g=c+q^\top\beta-\sum_ir_i|a_i+P_i^\top\beta|$ (the form of $g_A$); replace $|\cdot|$ by a Huber function and use
-Tseng's accelerated gradient~\citep{nesterov2005,tseng2008}.
-
 %======================================================================
 \section{Proofs}\label{sec:proofs}
 %======================================================================
@@ -435,51 +427,6 @@ step lowers $\|\beta-\bh\|^2$ by at least $\delta^2/G^2$.
 \end{proof}
 Not covered: our best-point center, the 10-cut truncation, and target resets (each restarts the count). On
 subdomains without the concavity guarantee the set $Q$ can be empty; the step then has no guarantee.
-
-\subsection{Simpler alternatives: Polyak and smoothing}\label{sec:alternatives}
-
-\paragraph{A target alone does not guarantee $g>0$.} One might expect Polyak's step, which also aims at a
-target, to reach $g>0$ whenever $\gs>0$. It does not:
-\begin{example}\label{ex:stall}
-$g(\beta)=1-|\beta-2|$, $\beta_0=0$, $t=0$: $\beta_1=1$ with $g_1=0$, after which the step is $0$ forever,
-although $\gs=1$.
-\end{example}
-\begin{example}\label{ex:oscillate}
-$g(\beta)=\mu-|\beta-b|$ with $\mu>0$, $t=\delta\ge2\mu$, $b\ge\delta-\mu$, and $\beta_0=b-(\delta-\mu)$: the iterates
-alternate between $b\pm(\delta-\mu)$, where $g=2\mu-\delta\le0$, although $\gs=\mu>0$. (A roof of both cuts peaks at $\mu<t$, so \tool{} would lower $t$.)
-\end{example}
-
-\begin{theorem}[Target window]\label{thm:window}
-Under \autoref{ass:main}, let $\hat\Delta=g(\bh)>0$ and $t=\delta\in(0,2\hat\Delta)$. Then at most
-$N(\delta)=G^2\|\beta_0-\bh\|^2/\big(\delta(2\hat\Delta-\delta)\big)$ Polyak iterations have $g_k\le0$. The window is
-tight: \autoref{ex:stall} is $\delta=0$ and \autoref{ex:oscillate} is $\delta\ge2\hat\Delta$.
-\end{theorem}
-\begin{proof}
-With $\eta_k=(t-g_k)/\|s_k\|^2$ and nonexpansive projection,
-$\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-2\eta_ks_k^\top(\bh-\beta_k)+\eta_k^2\|s_k\|^2$. By \autoref{lem:cut},
-$s_k^\top(\bh-\beta_k)\ge\hat\Delta-g_k>0$ (so $s_k\ne0$), and the distance drops by $(t-g_k)(2\hat\Delta-g_k-t)/\|s_k\|^2\ge\delta(2\hat\Delta-\delta)/G^2$
-whenever $g_k\le0$.
-\end{proof}
-Without knowing $\gs$, use restarted phases $j=0,1,\dots$ from $\beta_0$ with $\delta_j=\delta_02^{-j}$ and
-$N_j=\lfloor N_04^j\rfloor+1$ iterations. With $R=\|\beta_0-\bh\|$ and
-$M=\max\{\delta_0/\hat\Delta,\,G^2R^2/(N_0\delta_0\hat\Delta),\,1\}$, phase $j^\ast=\lceil\log_2M\rceil$ has
-$\delta_{j^\ast}\le\hat\Delta$ and $N_{j^\ast}>G^2R^2/(\delta_{j^\ast}\hat\Delta)\ge N(\delta_{j^\ast})$, so by \autoref{thm:window} it
-finds $g>0$; in total at most $\frac{16}{3}N_0M^2+j^\ast+1$ iterations.
-
-\paragraph{Smoothing.}
-\begin{theorem}\label{thm:smooth}
-For one hidden layer, let $g_\mu$ replace $|v|$ by the Huber function $H_\mu$, $D=\sum_ir_i/2$, and
-$R\ge\|\beta_0-\beta^\ast\|$ for a maximizer $\beta^\ast$ of $g$. For a fixed horizon $k$, Tseng's method on $g_\mu$
-with $\mu=\sqrt{2\max_ir_i}\,\|P\|_2R/\big((k+1)\sqrt D\big)$ gives
-$\gs-g(x_k)\le2\sqrt{2\max_ir_iD}\,\|P\|_2R/(k+1)$.
-\end{theorem}
-\begin{proof}
-$0\le g_\mu-g\le\mu D$ and $\nabla g_\mu$ is $(\max_ir_i\|P\|^2/\mu)$-Lipschitz. Tseng's rate, $g_\mu(\beta)-g_\mu(x_k)\le2L_\mu\|\beta_0-\beta\|^2/(k+1)^2$ for every feasible
-$\beta$~\citep{tseng2008}, at $\beta=\beta^\ast$ gives $\gs-g(x_k)\le2\max_ir_i\|P\|^2R^2/(\mu(k+1)^2)+\mu D$; minimize over $\mu$.
-\end{proof}
-This beats the black-box $O(1/\sqrt k)$ rate, but $g$ is polyhedral with sharp maxima, where subgradient methods
-with geometrically decaying steps can already converge linearly; it also needs $R$, and $\beta^\ast$ does not exist for the 24\% of subdomains with
-$\gs=+\infty$.
 
 %======================================================================
 \section{Experiments}\label{sec:experiments}
@@ -522,9 +469,6 @@ method & $\gs$ finite ($n{=}103$) & $\gs{=}\infty$ ($n{=}892$) & hopeless ($n{=}
 Adam, \neuralsat{} preset & 0.81 & 0.23 & 0\% / 16.6 \\
 Adam, \crown{} preset & 0.71 & 0.16 & 0\% / 20 \\
 Adam, lr tuned (30) & 0.09 & 0.88 & 0\% / 20 \\
-Polyak, target $0$ & 0.00 & 0.00 & 0\% / 20 \\
-Polyak, margin $\delta=1$ & 0.63 & 0.27 & 0\% / 20 \\
-Smoothing + acceleration & 0.68 & 0.12 & 0\% / 20 \\
 Adam + single-cut test & 0.81 & 0.23 & 61\% / 9.9 \\
 \textbf{\tool{}} & \textbf{0.98} & \textbf{0.99} & \textbf{99.7\% / 3.1} \\
 \bottomrule
@@ -533,10 +477,7 @@ Adam + single-cut test & 0.81 & 0.23 & 61\% / 9.9 \\
 
 \paragraph{Findings.} (i) \tool{} proves 98--99\% of closable subdomains; no Adam learning rate is good for both finite
 and infinite $\gs$. (ii) It stops 99.7\% of hopeless branches after 3.1 tries; on CORA CIFAR-10, 964 of 1{,}014
-after 3.8 tries (Adam: 17.6). There were 0 false stops in 244{,}200 adversarial checks. (iii) Polyak with
-target $0$ proves nothing, as \autoref{ex:stall} predicts; the bound of \autoref{thm:window} was never violated and
-was 25--200$\times$ loose. (iv) Smoothing meets \autoref{thm:smooth} but is not faster than Adam (median gap at 100
-steps: $1.7\times10^{-3}$ vs $4.8\times10^{-4}$).
+after 3.8 tries (Adam: 17.6). There were 0 false stops in 244{,}200 adversarial checks.
 
 \subsection{RQ2: End-to-End Verification}\label{sec:rq2}
 
@@ -617,8 +558,8 @@ $256\times4$; the hardest sets run out of GPU memory for every method.
 % to verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam,
 % and GCP-CROWN~\citep{zhang2022gcp} adds cuts to the \emph{relaxation}, not to $g$.
 
-% \paragraph{Target-value methods.} Target-value steps are classical in operations research, e.g., Polyak's
-% step~\citep{polyak1969}, Lagrangian relaxation in branch and bound~\citep{held1974,fisher1981}, and level
+% \paragraph{Target-value methods.} Target-value steps are classical in operations research, e.g.,
+% Lagrangian relaxation in branch and bound~\citep{held1974,fisher1981}, and level
 % bundle methods~\citep{lemarechal1995,kiwiel1995}. In contrast, our approach brings the target into the
 % verifier's inner loop and uses the cuts to stop hopeless subdomains early.
 
@@ -629,9 +570,6 @@ $256\times4$; the hardest sets run out of GPU memory for every method.
 \begin{itemize}
   \item \textbf{Aim at the target with a roof.} A roof of cuts aimed at a positive target fixes both wastes: more
   provable subdomains are proved, and hopeless ones stop after about three tries, with a proof.
-  \item \textbf{A target alone is not enough.} Polyak (one cut) stalls at target $0$ and zigzags otherwise;
-  it reaches $g>0$ only for targets in a window, and the window theorem is tight. Smoothing has a better
-  worst-case rate but no practical gain.
   \item \textbf{Headroom, not concavity, explains the gain.} Where Adam stops short, \tool{} wins; where Adam is
   already optimal, \tool{} ties at 1.13--1.31$\times$ the time.
   \item \textbf{A fair baseline matters.} Removing Adam's early stop closes most of the gap, but \tool{} stays
