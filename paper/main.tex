@@ -11,19 +11,21 @@
 \usepackage{subcaption}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
-\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage{aliascnt}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 
+\renewcommand*{\sectionautorefname}{\S}\renewcommand*{\subsectionautorefname}{\S}\newcommand*{\algorithmautorefname}{Alg.}
+\renewcommand*{\figureautorefname}{Fig.}\renewcommand*{\tableautorefname}{Tab.}\renewcommand*{\equationautorefname}{Eq.}\renewcommand*{\theoremautorefname}{Thm.}
 \newtheorem{theorem}{Theorem}
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
+\newaliascnt{proposition}{theorem}\newtheorem{proposition}[proposition]{Proposition}\aliascntresetthe{proposition}\providecommand*{\propositionautorefname}{Prop.}
+\newaliascnt{lemma}{theorem}\newtheorem{lemma}[lemma]{Lemma}\aliascntresetthe{lemma}\providecommand*{\lemmaautorefname}{Lem.}
+\newaliascnt{corollary}{theorem}\newtheorem{corollary}[corollary]{Corollary}\aliascntresetthe{corollary}\providecommand*{\corollaryautorefname}{Cor.}
 \theoremstyle{definition}
-\newtheorem{assumption}{Assumption}
-\newtheorem{remark}[theorem]{Remark}
-\newtheorem{example}[theorem]{Example}
+\newtheorem{assumption}{Assumption}\providecommand*{\assumptionautorefname}{Asm.}
+\newaliascnt{remark}{theorem}\newtheorem{remark}[remark]{Remark}\aliascntresetthe{remark}\providecommand*{\remarkautorefname}{Remark}
+\newaliascnt{example}{theorem}\newtheorem{example}[example]{Example}\aliascntresetthe{example}\providecommand*{\exampleautorefname}{Ex.}
 
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\X}{\mathcal{X}}
@@ -69,19 +71,19 @@
 Deep neural networks (DNNs) are increasingly deployed in mission-critical tasks.
 Formal verification for DNNs has emerged to ensure their safety and robustness.
 Modern DNN verifiers use branch and bound (BaB) to scale: they split neurons, but plain bound propagation cannot use the new split constraints.
-\crown{} encodes the splits with optimizable Lagrange multipliers $\beta\ge0$.
-On each piece, it chooses $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves the piece safe.
-It does this with a fixed budget of about 20 Adam steps. Therefore, two kinds of work are wasted:
-provable pieces are missed, and hopeless pieces get all 20 steps.
+\crown{} encodes the splits with optimizable Lagrange multipliers $\beta$.
+On each subdomain, it chooses $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves it safe.
+It does this with a fixed budget of about 20 Adam steps, so two kinds of work are wasted:
+provable subdomains are missed, and hopeless subdomains get all 20 steps.
 
 \emph{Approach.} Each evaluation of $g$ gives a \emph{cut}, a line that lies above $g$; together the cuts form
 a \emph{roof} over $g$.
 Our method, \tool{}, moves to the closest $\beta$ where the roof reaches a positive target.
-When the roof is below $0$ everywhere, \tool{} stops because the piece is then provably hopeless.
+When the roof is below $0$ everywhere, \tool{} stops because the subdomain is then provably hopeless.
 We also evaluate Polyak and smoothing methods.
 
-\emph{Findings.} (1) On the same pieces, \tool{} proves 3--9$\times$ more pieces than Adam on the MNIST networks
-and ties elsewhere (\autoref{fig:cover}). (2) It stops 99.7\% of hopeless pieces after 3.1 tries, with no false
+\emph{Findings.} (1) On the same subdomains, \tool{} proves 3--9$\times$ more branches than Adam on the MNIST networks
+and ties elsewhere (\autoref{fig:cover}). (2) It stops 99.7\% of hopeless subdomains after 3.1 tries, with no false
 stop. (3) On MNIST $256\times2$ it solves 54/54 instances in 105\,s; Adam solves 42 in about 745\,s, and
 Adam with 100 steps solves 52 and is 3.3$\times$ slower.
 % (iv) The gain is explained by how far Adam stops from
@@ -91,7 +93,7 @@ Adam with 100 steps solves 52 and is 3.3$\times$ slower.
 \noindent\begin{minipage}{\linewidth}
   \centering
   \includegraphics[width=\linewidth]{figures/pieces_closed.pdf}
-  \captionof{figure}{Fraction of pieces proved by each optimizer on the \emph{same} pieces.
+  \captionof{figure}{Fraction of branches proved by each optimizer on the \emph{same} subdomains.
   \tool{} gains where Adam stops far from the best $\beta$ (left four) and ties elsewhere.}
   \label{fig:cover}
 \end{minipage}
@@ -103,35 +105,37 @@ Adam with 100 steps solves 52 and is 3.3$\times$ slower.
 \section{Introduction}
 %======================================================================
 
-A DNN verifier proves whether a neural network satisfies a property for \emph{every} input in a region $\X$ 
-or finds a counterexample. We write the property as a margin $f(x)$, and it holds when $\min_{x\in\X}f(x)>0$.
+Neural networks are increasingly deployed in safety-critical systems. However, testing can only show that a
+network behaves correctly on the inputs we try. A neural network verifier instead proves that a property holds
+for \emph{every} input in a region $\X$, or finds a counterexample. We write the property as a margin $f(x)$,
+and it holds when $\min_{x\in\X}f(x)>0$.
 
-\paragraph{Running example.} In the network of \cref{fig:toy}(a), $z_1=x_1+x_2+1$, $z_2=x_1-x_2+3$,
+\paragraph{Running example.} In the network of \autoref{fig:toy}(a), $z_1=x_1+x_2+1$, $z_2=x_1-x_2+3$,
 $h_j=\max(0,z_j)$, and on $\X=[-1,1]^2$ we want $f=y_1-y_2=1.5h_1-0.5h_2+2.5>0$. The true minimum is $0.5$, at
 $(0,-1)$.
 
 \emph{Bound propagation.} Over the box, $z_2\in[1,5]$, so $h_2=z_2$ is linear; $z_1\in[-1,3]$, so $h_1$ is
 \emph{unstable}. It is replaced by a lower line ($h_1\ge z_1$ or $h_1\ge0$)~\citep{zhang2018crown}, giving
-lower bounds $-0.5$ and $0$. Neither is positive: unknown.
+lower bounds $-0.5$ and $0$. Neither is positive, so the result is unknown.
 
-\emph{Branch.} Split $h_1$: piece A ($z_1\ge0$, $f=x_1+2x_2+2.5$) and piece B ($z_1\le0$,
+\emph{Branch and bound.} Branch and bound (BaB) splits $h_1$ into two \emph{subdomains} (also called branches): A ($z_1\ge0$, $f=x_1+2x_2+2.5$) and B ($z_1\le0$,
 $f=1-0.5x_1+0.5x_2$), written $\sigma_1z_1\ge0$ with $\sigma_1=\pm1$. The bounds are again $-0.5$ and $0$,
 because bound propagation minimizes over the whole box: A's bound comes from $(-1,-1)$, which lies in B, and
-B's from $(1,-1)$, which lies in A (\cref{fig:toy}(b)).
+B's from $(1,-1)$, which lies in A (\autoref{fig:toy}(b)).
 
 \emph{Lagrange multipliers.} Bound propagation can only minimize over the box, so instead of changing
 \emph{where} we minimize, we change \emph{what} we minimize. Over the box, minimize the Lagrangian
 $L(x,\beta)=f(x)-\sum_j\beta_j\sigma_jz_j(x)$ with $\beta\ge0$, and let
 \[
-  g(\beta)=\min_{x\in\text{box}}L(x,\beta)\le\min_{x\in\text{piece}}L(x,\beta)\le\min_{x\in\text{piece}}f(x)\quad\text{for every }\beta\ge0 .
+  g(\beta)=\min_{x\in\text{box}}L(x,\beta)\le\min_{x\in\text{subdomain}}L(x,\beta)\le\min_{x\in\text{subdomain}}f(x)\quad\text{for every }\beta\ge0 .
 \]
-The second inequality holds because $\sigma_jz_j\ge0$ inside the piece, so the extra term only lowers $f$
-there. Outside the piece $\sigma_jz_j<0$, so the term raises $f$: the wrong-piece points that caused the bad
+The second inequality holds because $\sigma_jz_j\ge0$ inside the subdomain, so the extra term only lowers $f$
+there. Outside the subdomain $\sigma_jz_j<0$, so the term raises $f$: the points from the other branch that caused the bad
 bound are pushed up. This is the $\beta$-CROWN bound~\citep{wang2021beta}; $\beta<0$ is not allowed, since it
-would raise $f$ inside the piece and the bound would no longer be safe.
+would raise $f$ inside the subdomain and the bound would no longer be safe.
 
 \emph{Why not take $\beta\to\infty$?} The term is linear in $z$, so it acts on \emph{every} point of the box:
-it raises points outside the piece but also lowers points inside it, both in proportion to $\beta$. On A,
+it raises points outside the subdomain but also lowers points inside it, both in proportion to $\beta$. On A,
 with $f=x_1+2x_2+2.5$, $L=(1-\beta)x_1+(2-\beta)x_2+2.5-\beta$ is linear in $x$, so its minimum is at a corner:
 \[
   \underbrace{-0.5+\beta}_{(-1,-1),\ z_1=-1\ \text{(outside)}},\qquad
@@ -139,7 +143,7 @@ with $f=x_1+2x_2+2.5$, $L=(1-\beta)x_1+(2-\beta)x_2+2.5-\beta$ is linear in $x$,
   \underbrace{3.5-\beta}_{(-1,1),\ z_1=1\ \text{(inside)}},\qquad
   \underbrace{5.5-3\beta}_{(1,1),\ z_1=3\ \text{(inside)}}.
 \]
-$g_A(\beta)$ is the lowest of these lines, $g_A(\beta)=2.5-\beta-|1-\beta|-|2-\beta|$ (\cref{fig:toy}(c)).
+$g_A(\beta)$ is the lowest of these lines, $g_A(\beta)=2.5-\beta-|1-\beta|-|2-\beta|$ (\autoref{fig:toy}(c)).
 It needs $\beta>0.5$ to lift the outside corner above $0$ and $\beta<1.5$ to keep the inside corner above
 $0$; it is positive exactly for $\beta\in(0.5,1.5)$, peaks at $0.5$ at $\beta=1$, and equals $5.5-3\beta\to-\infty$
 for $\beta\ge2$. So $\beta$ must \emph{balance} the two effects, and choosing it is an optimization problem.
@@ -147,7 +151,7 @@ A penalty that charges only outside, $\beta\max(0,-\sigma_jz_j)$, would allow $\
 itself a ReLU of $z_j$, the very nonlinearity we split, so bound propagation would have to relax it again.
 The linear term keeps $L$ in the form that bound propagation handles; the price is that $\beta$ must be tuned.
 
-On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$. Both pieces close: proved.
+On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$. Both subdomains close: proved.
 
 \begin{figure}[t]
   \centering
@@ -187,7 +191,7 @@ On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5
       \node[font=\tiny,left] at (0,2.6) {$1$};
       \node[font=\scriptsize,left] at (-0.05,1.3) {$x_2$};
     \end{tikzpicture}
-    \caption{Pieces; bounds come from the wrong piece.}
+    \caption{Subdomains; bounds come from the wrong subdomain.}
   \end{subfigure}\hfill
   \begin{subfigure}[b]{0.34\linewidth}\centering
     \begin{tikzpicture}[x=1.55cm,y=1.25cm]
@@ -201,10 +205,10 @@ On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5
       \fill (1,0.5) circle (1.6pt) node[above right,font=\scriptsize] {$0.5$};
       \node[font=\scriptsize,text=okgreen!50!black,align=center] at (1.0,-0.75) {$\beta\in(0.5,1.5)$\\closes A};
     \end{tikzpicture}
-    \caption{The dual function on piece A.}
+    \caption{The dual function on subdomain A.}
   \end{subfigure}
   \caption{Running example. (a) A $2\to2\to2$ ReLU network; the property is $f=y_1-y_2>0$ on
-  $[-1,1]^2$. (b) Splitting the unstable neuron $h_1$ gives pieces A and B; minimizing over the whole box,
+  $[-1,1]^2$. (b) Splitting the unstable neuron $h_1$ gives subdomains A and B; minimizing over the whole box,
   A's bound is attained in B and B's bound in A. (c) With a Lagrange multiplier $\beta$, the bound on A
   becomes $g_A(\beta)$, which is positive exactly for $\beta\in(0.5,1.5)$.}
   \label{fig:toy}
@@ -212,33 +216,33 @@ On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5
 
 \paragraph{The problem.} In real networks $\beta$ has one entry per split, and $g$ is piecewise linear, not smooth.
 One try of $\beta$ costs one GPU pass and returns $g(\beta)$ and a slope. Any $\beta$ with $g>0$ is enough, so
-for each piece:
+for each subdomain:
 \begin{equation}\label{eq:problem}
   \text{find } \beta\ge 0 \text{ with } g(\beta)>0, \qquad\text{or show } \gs=\sup_{\beta\ge0}g(\beta)\le0 .
 \end{equation}
-A piece is \emph{closable} if $\gs>0$ and \emph{hopeless} otherwise. Verifiers process millions of pieces and
-afford about 20 tries each. $\alpha,\beta$-CROWN and NeuralSAT use Adam~\citep{kingma2015}, which moves uphill
-with a preset step size and uses the threshold only to stop. So closable pieces are missed (waste~1) and
-hopeless pieces use all 20 tries (waste~2).
+A subdomain is \emph{closable} if $\gs>0$ and \emph{hopeless} otherwise. Verifiers process millions of branches and
+afford about 20 tries each. \crown{} and \neuralsat{} use Adam~\citep{kingma2015}, which moves uphill
+with a preset step size and uses the threshold only to stop. Consequently, closable subdomains are missed (waste~1) and
+hopeless ones use all 20 tries (waste~2).
 
-\paragraph{Related work.} $g$ is a Lagrangian dual function. Dual approaches to verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam;
-GCP-CROWN~\citep{zhang2022gcp} adds cuts to the \emph{relaxation}, not to $g$. Target-value steps are classical
-in operations research: Polyak's step~\citep{polyak1969}, Lagrangian relaxation in branch and
-bound~\citep{held1974,fisher1981}, and level bundle methods~\citep{lemarechal1995,kiwiel1995}. We bring the
-target into the verifier's inner loop.
-
-\paragraph{Contributions.} (1) A proof that $g$ is concave for two hidden layers (\cref{sec:structure}).
-(2) \tool{}, a target-aware level bundle method with a certificate for hopeless pieces, with proofs
-(\cref{sec:approach,sec:proofs}). (3) An analysis of two simpler alternatives: Polyak's target step can fail even when $\gs>0$, which
-we characterize with a tight window theorem, and smoothing gives an $O(1/k)$ rate (\cref{sec:alternatives}). (4) An evaluation on ten networks that explains when
-\tool{} helps (\cref{sec:experiments}).
+In this paper, we introduce \tool{}, a target-aware optimizer for $\beta$. Our key observation is that every
+try of $\beta$ gives a line that lies above $g$, and these lines show both where $g$ can reach the target and when
+no $\beta$ can. Our contributions include:
+\begin{itemize}
+  \item a proof that $g$ is concave for networks with two hidden layers (\autoref{sec:structure});
+  \item \tool{}, a target-aware level bundle method with a certificate for hopeless subdomains, and its proofs
+  (\autoref{sec:approach} and~\autoref{sec:proofs});
+  \item an analysis of two simpler alternatives: Polyak's target step can fail even when $\gs>0$, which we
+  characterize with a tight window theorem, and smoothing gives an $O(1/k)$ rate (\autoref{sec:alternatives}); and
+  \item an evaluation on ten networks that explains when \tool{} helps (\autoref{sec:experiments}).
+\end{itemize}
 
 %======================================================================
 \section{Setting}\label{sec:structure}
 %======================================================================
 
 Hidden layers compute $z_i=W_ih_{i-1}+b_i$, $h_i=\mathrm{ReLU}(z_i)$, with $h_{-1}=x\in\X$; the margin $f$ is
-the output. A piece fixes signs $\sigma_j$ for split neurons $j\in S$, $F=\{x\in\X:\sigma_jz_j(x)\ge0,\ j\in S\}$,
+the output. A subdomain fixes signs $\sigma_j$ for split neurons $j\in S$, $F=\{x\in\X:\sigma_jz_j(x)\ge0,\ j\in S\}$,
 with bounds $l\le z\le u$. An unstable unsplit neuron ($l_k<0<u_k$) is relaxed by a lower line $\alpha_kz_k$ and
 the upper line $s_k(z_k-l_k)$, $s_k=u_k/(u_k-l_k)$. CROWN~\citep{zhang2018crown} bounds $L$ by a backward pass:
 a split neuron adds $-\beta_j\sigma_j$ to its coefficient, and an unstable neuron with coefficient $v_k$
@@ -247,11 +251,11 @@ contributes
   T(v_k,z_k)=\min\{v_k\alpha_kz_k,\ v_ks_k(z_k-l_k)\}.
 \end{equation}
 Minimizing the result over the box gives $g(\beta)\le\min_Ff$ for every $\beta\ge0$, so any $\beta$ is sound;
-the optimizer only decides how many pieces close.
+the optimizer only decides how many subdomains close.
 
 \paragraph{Why $\beta$ has a finite best value.} For a fixed $x$, $L(x,\beta)$ is affine in $\beta$ with slope
-$-\sigma_jz_j(x)$ in $\beta_j$: raising $\beta_j$ raises $L$ at points outside the piece ($\sigma_jz_j<0$) and lowers it
-at points inside ($\sigma_jz_j>0$). Unless the piece is degenerate ($\sigma_jz_j\le0$ on the whole box), the box
+$-\sigma_jz_j(x)$ in $\beta_j$: raising $\beta_j$ raises $L$ at points outside the subdomain ($\sigma_jz_j<0$) and lowers it
+at points inside ($\sigma_jz_j>0$). Unless the subdomain is degenerate ($\sigma_jz_j\le0$ on the whole box), the box
 contains a point $\bar x$ with $\sigma_jz_j(\bar x)>0$, and along $\beta_j\to\infty$, $g(\beta)\le\min_{\text{box}}L\le L(\bar x,\beta)\to-\infty$.
 Hence $\beta=0$ (no Lagrangian) and $\beta\to\infty$ both give weak bounds, and the useful $\beta$ lies in between.
 
@@ -267,7 +271,7 @@ $x$, $\ell(\beta,x)=a(x)+b(x)^\top\beta+\sum_kT(v_k(\beta),z_{i^\star,k}(x))$ is
 minimum of two linear functions of $v$. So $g=\min_x\ell(\cdot,x)$ is concave. With two hidden layers,
 $j^\star\le1$ and $i^\star\le0$.
 \end{proof}
-Deeper networks are not covered; \cref{sec:why} shows violations there are rare and tiny. We compute the slope
+Deeper networks are not covered; \autoref{sec:why} shows violations there are rare and tiny. We compute the slope
 $s\in\partial g(\beta)$ by automatic differentiation with the relaxation side fixed by a detached mask;
 differentiating through clamps (as auto\_LiRPA does) can return an invalid supergradient (we found an error of
 $0.18$).
@@ -276,26 +280,26 @@ $0.18$).
 \section{Approach}\label{sec:approach}
 %======================================================================
 
-All methods warm-start from the parent's $\beta$, use 20 tries per piece, and stop once $g>0$.
+All methods warm-start from the parent's $\beta$, use 20 tries per branch, and stop once $g>0$.
 
 \paragraph{Baseline.} Adam with learning-rate decay $0.98$, early stop after 10 steps without improvement, and
-the presets of $\alpha,\beta$-CROWN (lr $0.03$) and NeuralSAT (lr $0.1$)~\citep{code_abcrown,code_neuralsat}. A
+the presets of \crown{} (lr $0.03$) and \neuralsat{} (lr $0.1$)~\citep{code_abcrown,code_neuralsat}. A
 stronger Adam uses 100 steps and no early stop.
 
 \paragraph{Cuts and the roof.} Try $k$ gives $g_k=g(\beta_k)$ and a slope $s_k$. The \emph{cut}
-$c_k(\beta)=g_k+s_k^\top(\beta-\beta_k)$ lies above $g$ whenever $g$ is concave (proved for two hidden layers, \cref{prop:concave}), and all cuts
-together form a roof $\min_ic_i\ge g$. The roof shows where $g$ may reach $0$, and if it is below $0$ everywhere, the piece is hopeless.
+$c_k(\beta)=g_k+s_k^\top(\beta-\beta_k)$ lies above $g$ whenever $g$ is concave (proved for two hidden layers, \autoref{prop:concave}), and all cuts
+together form a roof $\min_ic_i\ge g$. The roof shows where $g$ may reach $0$, and if it is below $0$ everywhere, the subdomain is hopeless.
 
 \paragraph{\tool{}.} Keep the newest $m=10$ cuts (a level bundle method~\citep{lemarechal1995}) and a target $t>0$
 (initially $|g_0|$). The next try is the closest point to the best $\beta$ so far where the roof reaches $t$:
 \[
   \beta_{k+1}=\Pi_{Q}(\beta^{\rm best}),\qquad Q=\{\beta\ge0:\ c_i(\beta)\ge t\ \ \forall i\}.
 \]
-If the roof cannot reach $t$, lower $t$. There is no learning rate (\cref{fig:xlevel}, \cref{alg:xlevel}).
+If the roof cannot reach $t$, lower $t$. There is no learning rate (\autoref{fig:xlevel}, \autoref{alg:xlevel}).
 
-\paragraph{Stop hopeless pieces.} If the roof's peak $U=\max_{\beta\ge0}\min_ic_i(\beta)$ is below $0$, no $\beta$
-can work (\cref{fig:futility}, \cref{thm:futility}); the piece is split at once. $U$ is a small LP. We use the
-test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to absorb float32 rounding.
+\paragraph{Stop hopeless subdomains.} If the roof's peak $U=\max_{\beta\ge0}\min_ic_i(\beta)$ is below $0$, no $\beta$
+can work (\autoref{fig:futility}, \autoref{thm:futility}); the subdomain is split at once. $U$ is a small LP. We use the
+test only where \autoref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to absorb float32 rounding.
 
 \newcommand{\xlbase}{%
   \draw[black!40] (0,0) -- (5,0); \node[font=\scriptsize,left] at (0,0) {$0$};
@@ -338,7 +342,7 @@ test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to a
       \fill[cadamlong!45] (1.333,-0.194) circle (1.6pt);
       \fill[okgreen!45!black] (1.867,0.179) circle (2.2pt) node[above left,font=\scriptsize,text=okgreen!40!black] {try 3};
     \end{tikzpicture}
-    \caption{Try 3: $g>0$. The piece is proved.}
+    \caption{Try 3: $g>0$. The subdomain is proved.}
   \end{subfigure}
   \caption{\tool{} on a smooth one-dimensional illustration. Solid: $g$; dashed blue: cuts; dashed red: the
   positive target $t$. Each try adds a cut, the roof gets closer to $g$, and the next try is the
@@ -362,20 +366,20 @@ test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to a
     \node[font=\scriptsize,text=cadamlong,anchor=east] at (1.25,-0.75) {roof};
   \end{tikzpicture}
   \caption{Futility certificate. After two tries, the roof formed by the two cuts (dashed) peaks below $0$;
-  since the roof lies above $g$, no $\beta$ can make $g$ positive, and the piece is split at once.}
+  since the roof lies above $g$, no $\beta$ can make $g$ positive, and the subdomain is split at once.}
   \label{fig:futility}
 \end{figure}
 
 \begin{algorithm}[t]
-\caption{\tool{} (one piece; run batched on the GPU for thousands of pieces at once)}\label{alg:xlevel}
+\caption{\tool{} (one subdomain; run batched on the GPU for thousands of branches at once)}\label{alg:xlevel}
 \begin{algorithmic}[1]
-\Require warm start $\beta_0\ge0$, threshold $\tau=0$, budget $K=20$, bundle size $m=10$, $\delta=1$, level ratio $\lambda=0.5$, flag \textsc{concave} from \cref{prop:concave}
+\Require warm start $\beta_0\ge0$, threshold $\tau=0$, budget $K=20$, bundle size $m=10$, $\delta=1$, level ratio $\lambda=0.5$, flag \textsc{concave} from \autoref{prop:concave}
 \State evaluate $g_0,s_0$; \quad $t\gets\tau+\delta|g_0-\tau|$; \quad $\beta^{\rm best}\gets\beta_0$
 \For{$k=0,1,\dots,K-1$}
   \If{$g_k\ge\tau+\epsilon$} \Return \textsc{closed} \EndIf
   \State add cut $c_k$ to the bundle $\mathcal B$ (keep the newest $m$); update $\beta^{\rm best}$
   \State $U\gets\max_{\beta\ge0}\min_{i\in\mathcal B_3}c_i(\beta)$ \Comment{roof peak, newest 3 cuts; exact, on GPU}
-  \If{\textsc{concave} and $U+\text{margin}<\tau$} \Return \textsc{hopeless} \Comment{\cref{thm:futility}}\EndIf
+  \If{\textsc{concave} and $U+\text{margin}<\tau$} \Return \textsc{hopeless} \Comment{\autoref{thm:futility}}\EndIf
   \If{$U<t$} $t\gets\tau+\lambda(U-\tau)^+$ \Comment{lower the target}\EndIf
   \State $\beta_{k+1}\gets\Pi_{Q}(\beta^{\rm best})$, \ $Q=\{\beta\ge0:\ c_i(\beta)\ge t\ \forall i\in\mathcal B\}$ \Comment{exact projection}
   \State evaluate $g_{k+1},s_{k+1}$
@@ -385,7 +389,7 @@ test only where \cref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to a
 \end{algorithm}
 
 \paragraph{Design choices.} (i) The projection onto $Q$ (at most 10 half-spaces and $\beta\ge0$) is solved
-exactly by Newton's method on its dual; projecting onto the cuts and then clipping closed 0.71 of closable pieces
+exactly by Newton's method on its dual; projecting onto the cuts and then clipping closed 0.71 of closable subdomains
 instead of 0.95. (ii) Projecting the best point rather than the latest one, as in proximal level
 methods~\citep{kiwiel1995}, was needed on deep leaves. (iii) Adam and \tool{} evaluate $g$ with the same compiled
 CUDA graph.
@@ -412,23 +416,23 @@ Under (A1)--(A2), if $U_I=\sup_{\beta\in B}\min_{i\in I}c_i(\beta)<0$, then $\gs
 $U=g_k-s_k^\top\beta_k$ if $s_k\le0$ and $+\infty$ otherwise.
 \end{theorem}
 \begin{proof}
-By \cref{lem:cut}, $g(\beta)\le\min_ic_i(\beta)\le U_I$ for all $\beta\in B$. For one cut,
+By \autoref{lem:cut}, $g(\beta)\le\min_ic_i(\beta)\le U_I$ for all $\beta\in B$. For one cut,
 $\sup_{\beta\ge0}s_k^\top\beta$ is $0$ if $s_k\le0$ and $+\infty$ otherwise.
 \end{proof}
 A wrong stop could only cause extra splitting, never an unsound result.
 
 \begin{theorem}[Level step]\label{thm:level}
-Under \cref{ass:main}, let $\beta_{k+1}=\Pi_{Q_k}(\beta_k)$ with $Q_k=\{\beta\in B:c_i(\beta)\ge t,\ i\in\mathcal B_k\}$,
+Under \autoref{ass:main}, let $\beta_{k+1}=\Pi_{Q_k}(\beta_k)$ with $Q_k=\{\beta\in B:c_i(\beta)\ge t,\ i\in\mathcal B_k\}$,
 $c_k\in\mathcal B_k$, $t=\delta>0$. If $g(\bh)\ge t$ for some $\bh\in B$, at most $G^2\|\beta_0-\bh\|^2/\delta^2$
 iterations have $g_k\le0$.
 \end{theorem}
 \begin{proof}
-By \cref{lem:cut}, $\bh\in Q_k$, so the projection gives $\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-\|\beta_{k+1}-\beta_k\|^2$.
+By \autoref{lem:cut}, $\bh\in Q_k$, so the projection gives $\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-\|\beta_{k+1}-\beta_k\|^2$.
 $Q_k$ lies in $\{c_k\ge t\}$, at distance $(t-g_k)/\|s_k\|\ge\delta/G$ from $\beta_k$ when $g_k\le0$. Each such
 step lowers $\|\beta-\bh\|^2$ by at least $\delta^2/G^2$.
 \end{proof}
 Not covered: our best-point center, the 10-cut truncation, and target resets (each restarts the count). On
-pieces without the concavity guarantee the set $Q$ can be empty; the step then has no guarantee.
+subdomains without the concavity guarantee the set $Q$ can be empty; the step then has no guarantee.
 
 \subsection{Simpler alternatives: Polyak and smoothing}\label{sec:alternatives}
 
@@ -444,20 +448,20 @@ alternate between $b\pm(\delta-\mu)$, where $g=2\mu-\delta\le0$, although $\gs=\
 \end{example}
 
 \begin{theorem}[Target window]\label{thm:window}
-Under \cref{ass:main}, let $\hat\Delta=g(\bh)>0$ and $t=\delta\in(0,2\hat\Delta)$. Then at most
+Under \autoref{ass:main}, let $\hat\Delta=g(\bh)>0$ and $t=\delta\in(0,2\hat\Delta)$. Then at most
 $N(\delta)=G^2\|\beta_0-\bh\|^2/\big(\delta(2\hat\Delta-\delta)\big)$ Polyak iterations have $g_k\le0$. The window is
-tight: \cref{ex:stall} is $\delta=0$ and \cref{ex:oscillate} is $\delta\ge2\hat\Delta$.
+tight: \autoref{ex:stall} is $\delta=0$ and \autoref{ex:oscillate} is $\delta\ge2\hat\Delta$.
 \end{theorem}
 \begin{proof}
 With $\eta_k=(t-g_k)/\|s_k\|^2$ and nonexpansive projection,
-$\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-2\eta_ks_k^\top(\bh-\beta_k)+\eta_k^2\|s_k\|^2$. By \cref{lem:cut},
+$\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-2\eta_ks_k^\top(\bh-\beta_k)+\eta_k^2\|s_k\|^2$. By \autoref{lem:cut},
 $s_k^\top(\bh-\beta_k)\ge\hat\Delta-g_k>0$ (so $s_k\ne0$), and the distance drops by $(t-g_k)(2\hat\Delta-g_k-t)/\|s_k\|^2\ge\delta(2\hat\Delta-\delta)/G^2$
 whenever $g_k\le0$.
 \end{proof}
 Without knowing $\gs$, use restarted phases $j=0,1,\dots$ from $\beta_0$ with $\delta_j=\delta_02^{-j}$ and
 $N_j=\lfloor N_04^j\rfloor+1$ iterations. With $R=\|\beta_0-\bh\|$ and
 $M=\max\{\delta_0/\hat\Delta,\,G^2R^2/(N_0\delta_0\hat\Delta),\,1\}$, phase $j^\ast=\lceil\log_2M\rceil$ has
-$\delta_{j^\ast}\le\hat\Delta$ and $N_{j^\ast}>G^2R^2/(\delta_{j^\ast}\hat\Delta)\ge N(\delta_{j^\ast})$, so by \cref{thm:window} it
+$\delta_{j^\ast}\le\hat\Delta$ and $N_{j^\ast}>G^2R^2/(\delta_{j^\ast}\hat\Delta)\ge N(\delta_{j^\ast})$, so by \autoref{thm:window} it
 finds $g>0$; in total at most $\frac{16}{3}N_0M^2+j^\ast+1$ iterations.
 
 \paragraph{Smoothing.}
@@ -472,7 +476,7 @@ $0\le g_\mu-g\le\mu D$ and $\nabla g_\mu$ is $(\max_ir_i\|P\|^2/\mu)$-Lipschitz.
 $\beta$~\citep{tseng2008}, at $\beta=\beta^\ast$ gives $\gs-g(x_k)\le2\max_ir_i\|P\|^2R^2/(\mu(k+1)^2)+\mu D$; minimize over $\mu$.
 \end{proof}
 This beats the black-box $O(1/\sqrt k)$ rate, but $g$ is polyhedral with sharp maxima, where subgradient methods
-with geometrically decaying steps can already converge linearly; it also needs $R$, and $\beta^\ast$ does not exist for the 24\% of pieces with
+with geometrically decaying steps can already converge linearly; it also needs $R$, and $\beta^\ast$ does not exist for the 24\% of subdomains with
 $\gs=+\infty$.
 
 %======================================================================
@@ -484,27 +488,37 @@ PyTorch~\citep{paszke2019pytorch}; all optimizers share the same verifier, branc
 code. Open fully split leaves are checked by an exact LP (HiGHS~\citep{huangfu2018highs}); counterexamples are
 re-checked with ONNX Runtime~\citep{code_onnxruntime}. Networks: MNIST $256\times2/4/6$~\citep{data_benchmarks_fc},
 oval21 base/wide/deep~\citep{data_benchmarks_conv}, and CORA (MNIST, CIFAR-10) and ReLUSplitter from VNN-COMP
-2026~\citep{data_vnncomp2026}. Hardware: one RTX 5090 (32\,GB). Two tests: \emph{same pieces} (pieces sampled from
-real BaB runs, 1--27 splits, median 7 on MNIST $256\times2$; every method gets the same pieces and warm starts)
-and \emph{end to end} (full verifier, 60\,s per instance).
+2026~\citep{data_vnncomp2026}. All experiments run on one RTX 5090 GPU (32\,GB). We run two tests:
+\emph{same subdomains}, where every method gets the same branches and warm starts (sampled from real BaB runs,
+1--27 splits, median seven on MNIST $256\times2$), and \emph{end to end}, where the full verifier runs with
+60\,s per instance.
 
-\subsection{Same pieces}
+\noindent We answer three research questions:
 
-\Cref{fig:cover}: on the MNIST networks and CORA MNIST, \tool{} proves 3.4--9.4$\times$ more pieces than Adam
-(MNIST $256\times4$: 6{,}123 vs 650 of 10{,}944; 100-step Adam: 2{,}536). On oval21 and ReLUSplitter all methods
-tie. \Cref{tab:frozen} uses 3{,}762 MNIST $256\times2$ pieces whose exact optimum we computed by LP.
+\noindent\textbf{RQ1} (\autoref{sec:rq1}): Does \tool{} prove more subdomains than Adam on the same subdomains?
+
+\noindent\textbf{RQ2} (\autoref{sec:rq2}): Does \tool{} solve more instances in a full verifier?
+
+\noindent\textbf{RQ3} (\autoref{sec:why}): When does \tool{} help?
+
+\subsection{RQ1: Same Subdomains}\label{sec:rq1}
+
+To answer RQ1, we run every optimizer on the same subdomains (\autoref{fig:cover}). On the MNIST networks and
+CORA MNIST, \tool{} proves 3.4--9.4$\times$ more branches than Adam
+(MNIST $256\times4$: 6{,}123 of 10{,}944, compared with 650 for Adam and 2{,}536 for 100-step Adam). In contrast, all
+methods tie on oval21 and ReLUSplitter. \autoref{tab:frozen} uses 3{,}762 MNIST $256\times2$ subdomains whose exact optimum we computed by LP.
 
 \begin{table}[t]
 \centering\small
-\caption{Frozen MNIST $256\times2$ pieces, 20 tries. Fraction proved, and hopeless pieces stopped early / mean
+\caption{Frozen MNIST $256\times2$ subdomains, 20 tries. Fraction proved, and hopeless subdomains stopped early / mean
 tries spent on them. No false stops.}
 \label{tab:frozen}
 \begin{tabular}{lccc}
 \toprule
 method & $\gs$ finite ($n{=}103$) & $\gs{=}\infty$ ($n{=}892$) & hopeless ($n{=}2594$) \\
 \midrule
-Adam, NeuralSAT preset & 0.81 & 0.23 & 0\% / 16.6 \\
-Adam, $\alpha,\beta$-CROWN preset & 0.71 & 0.16 & 0\% / 20 \\
+Adam, \neuralsat{} preset & 0.81 & 0.23 & 0\% / 16.6 \\
+Adam, \crown{} preset & 0.71 & 0.16 & 0\% / 20 \\
 Adam, lr tuned (30) & 0.09 & 0.88 & 0\% / 20 \\
 Polyak, target $0$ & 0.00 & 0.00 & 0\% / 20 \\
 Polyak, margin $\delta=1$ & 0.63 & 0.27 & 0\% / 20 \\
@@ -515,14 +529,16 @@ Adam + single-cut test & 0.81 & 0.23 & 61\% / 9.9 \\
 \end{tabular}
 \end{table}
 
-\paragraph{Findings.} (i) \tool{} proves 98--99\% of closable pieces; no Adam learning rate is good for both finite
-and infinite $\gs$. (ii) It stops 99.7\% of hopeless pieces after 3.1 tries; on CORA CIFAR-10, 964 of 1{,}014
+\paragraph{Findings.} (i) \tool{} proves 98--99\% of closable subdomains; no Adam learning rate is good for both finite
+and infinite $\gs$. (ii) It stops 99.7\% of hopeless branches after 3.1 tries; on CORA CIFAR-10, 964 of 1{,}014
 after 3.8 tries (Adam: 17.6). There were 0 false stops in 244{,}200 adversarial checks. (iii) Polyak with
-target $0$ proves nothing, as \cref{ex:stall} predicts; the bound of \cref{thm:window} was never violated and
-was 25--200$\times$ loose. (iv) Smoothing meets \cref{thm:smooth} but is not faster than Adam (median gap at 100
+target $0$ proves nothing, as \autoref{ex:stall} predicts; the bound of \autoref{thm:window} was never violated and
+was 25--200$\times$ loose. (iv) Smoothing meets \autoref{thm:smooth} but is not faster than Adam (median gap at 100
 steps: $1.7\times10^{-3}$ vs $4.8\times10^{-4}$).
 
-\subsection{End to end}
+\subsection{RQ2: End-to-End Verification}\label{sec:rq2}
+
+To answer RQ2, we run the full verifier with each optimizer.
 
 \begin{figure}[t]
   \centering
@@ -532,10 +548,10 @@ steps: $1.7\times10^{-3}$ vs $4.8\times10^{-4}$).
   \label{fig:cactus}
 \end{figure}
 
-\paragraph{MNIST $256\times2$} (\cref{fig:cactus}). \tool{} solves all 54 in 105\,s (43 verified, 11
-counterexamples), processing 26$\times$ fewer pieces. Adam with either preset solves 42 in about 745\,s; the
-exact LP shows almost all of its open leaves were closable, so the optimizer is the bottleneck. 50 Adam steps
-still solve 43: the early stop is what hurts. Adam with 100 steps and no early stop solves 52 and is
+\paragraph{MNIST $256\times2$} (\autoref{fig:cactus}). \tool{} solves all 54 in 105\,s (43 verified, 11
+counterexamples), processing 26$\times$ fewer branches. Adam with either preset solves 42 in about 745\,s; the
+exact LP shows almost all of its open leaves were closable, so the optimizer is the bottleneck. With 50 steps,
+Adam still solves only 43; the early stop is what hurts. Adam with 100 steps and no early stop solves 52 and is
 3.3$\times$ slower than \tool{}.
 
 \begin{table}[t]
@@ -562,29 +578,29 @@ oval21 deep & 24 & 20 & 20 & 20 & 1.13 & 0.72 \\
 \end{tabular}
 \end{table}
 
-\paragraph{All networks} (\cref{tab:all}). Big wins on MNIST $256\times2$ and $256\times4$ (14 vs 8). Elsewhere the
-counts tie within one instance, and \tool{} is never more than one behind the best method. On instances both solve, \tool{}
+\paragraph{All networks} (\autoref{tab:all}). \tool{} solves the most instances on MNIST $256\times2$ and solves 14
+instances on MNIST $256\times4$, compared with eight for Adam. Elsewhere, the counts tie within one instance, and \tool{} is never more than one behind the best method. On instances both solve, \tool{}
 takes 0.59--1.37$\times$ the time of default Adam (1.13--1.31$\times$ on oval21 and ReLUSplitter, where Adam is
 already optimal; each try costs more) and 0.49--0.76$\times$ the time of 100-step Adam (a tie on MNIST
 $256\times6$).
 
-\subsection{When does \tool{} help?}\label{sec:why}
+\subsection{RQ3: When Does \tool{} Help?}\label{sec:why}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.5\linewidth]{figures/headroom.pdf}
-  \caption{Gain of \tool{} over Adam (ratio of pieces proved) vs.\ Adam's headroom.}
+  \caption{Gain of \tool{} over Adam (ratio of subdomains proved) vs.\ Adam's headroom.}
   \label{fig:headroom}
 \end{figure}
 
-\paragraph{Not concavity.} An adversarial search on 13{,}732 pieces finds concavity violations on only 0.33\% of
-the pieces not covered by \cref{prop:concave}, all below $1.5\times10^{-3}$, and none on oval21, where \tool{} does
+\paragraph{Not concavity.} An adversarial search on 13{,}732 subdomains finds concavity violations on only 0.33\% of
+the subdomains not covered by \autoref{prop:concave}, all below $1.5\times10^{-3}$, and none on oval21, where \tool{} does
 not help.
 
 \paragraph{Adam's headroom.} Headroom is how much Adam's bound improves with 100 tries instead of 20
-(\cref{fig:headroom}). On the MNIST nets and CORA MNIST it is $0.03$--$0.14$: Adam stops short and \tool{} proves
-3--9$\times$ more pieces. On oval21 and ReLUSplitter it is below $10^{-4}$: Adam already finds the best $\beta$
-and \tool{} ties. The gap grows with depth: on closable MNIST $256\times2$ pieces with 8--11 splits, Adam proves
+(\autoref{fig:headroom}). On the MNIST nets and CORA MNIST it is $0.03$--$0.14$: Adam stops short and \tool{} proves
+3--9$\times$ more branches. On oval21 and ReLUSplitter it is below $10^{-4}$: Adam already finds the best $\beta$
+and \tool{} ties. The gap grows with depth: on closable MNIST $256\times2$ subdomains with 8--11 splits, Adam proves
 20/55 and \tool{} 53/55, since one learning rate cannot fit many coordinates with different scales.
 
 \paragraph{Other experiments.} Choosing the optimizer per instance from measured headroom picked correctly but
@@ -592,12 +608,25 @@ never solved more than \tool{} alone and cost 4--23\% time. At 600\,s, 100-step 
 $256\times4$; the hardest sets run out of GPU memory for every method.
 
 %======================================================================
-\section{Discussion and conclusions}
+\section{Related Work}\label{sec:related}
+%======================================================================
+
+\paragraph{Dual optimization in verification.} The function $g$ is a Lagrangian dual function. Dual approaches
+to verification~\citep{dvijotham2018,bunel2020lagrangian,depalma2021activeset} use supergradient ascent or Adam,
+and GCP-CROWN~\citep{zhang2022gcp} adds cuts to the \emph{relaxation}, not to $g$.
+
+\paragraph{Target-value methods.} Target-value steps are classical in operations research, e.g., Polyak's
+step~\citep{polyak1969}, Lagrangian relaxation in branch and bound~\citep{held1974,fisher1981}, and level
+bundle methods~\citep{lemarechal1995,kiwiel1995}. In contrast, our approach brings the target into the
+verifier's inner loop and uses the cuts to stop hopeless subdomains early.
+
+%======================================================================
+\section{Discussion and Conclusions}
 %======================================================================
 
 \begin{itemize}
   \item \textbf{Aim at the target with a roof.} A roof of cuts aimed at a positive target fixes both wastes: more
-  provable pieces are proved, and hopeless pieces stop after about 3 tries, with a proof.
+  provable subdomains are proved, and hopeless ones stop after about three tries, with a proof.
   \item \textbf{A target alone is not enough.} Polyak (one cut) stalls at target $0$ and zigzags otherwise;
   it reaches $g>0$ only for targets in a window, and the window theorem is tight. Smoothing has a better
   worst-case rate but no practical gain.
@@ -607,12 +636,12 @@ $256\times4$; the hardest sets run out of GPU memory for every method.
   faster and has no learning rate.
 \end{itemize}
 
-\paragraph{Limitations and future work.} We used our own verifier, not $\alpha,\beta$-CROWN (which also
-re-optimizes $\alpha$); networks are fully connected; our best-point variant is not covered by \cref{thm:level};
-margins are floating-point, not rigorous. Next: integrate \tool{} into $\alpha,\beta$-CROWN, find a free headroom
-signal, and explain why $g$ is nearly concave on deep networks.
+\paragraph{Limitations and future work.} We used our own verifier, not \crown{} (which also
+re-optimizes $\alpha$); networks are fully connected; our best-point variant is not covered by \autoref{thm:level};
+margins are floating-point, not rigorous. In future work, we plan to integrate \tool{} into \crown{}, find a
+cheap signal for Adam's headroom, and explain why $g$ is nearly concave on deep networks.
 
-\paragraph{Code.} All code, raw results and scripts are submitted with this report (\texttt{tool/},
+\paragraph{Code.} All code, raw results, and scripts are submitted with this report (\texttt{tool/},
 \texttt{benchmark/}, \texttt{scripts/}, \texttt{results/}).
 
 \bibliographystyle{plainnat}
