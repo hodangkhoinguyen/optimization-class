@@ -232,8 +232,8 @@ no $\beta$ can. Our contributions include:
 \begin{itemize}
   \item a structural condition, checked per subdomain, under which $g$ is concave, e.g., for every network with
   two hidden layers (\autoref{sec:proofs});
-  \item \tool{}, a target-aware level bundle method with a certificate for hopeless subdomains, and its proofs
-  (\autoref{sec:approach} and~\autoref{sec:proofs}); and
+  \item \tool{}, a target-aware level bundle method (\autoref{sec:approach}), with a certificate for hopeless
+  subdomains and a proof that it is sound (\autoref{sec:proofs}); and
   \item an evaluation on ten networks that explains when \tool{} helps (\autoref{sec:experiments}).
 \end{itemize}
 
@@ -287,8 +287,8 @@ together form a roof $\min_ic_i\ge g$. The roof shows where $g$ may reach $0$, a
 If the roof cannot reach $t$, lower $t$. There is no learning rate (\autoref{fig:xlevel}, \autoref{alg:xlevel}).
 
 \paragraph{Stop hopeless subdomains.} If the roof's peak $U=\max_{\beta\ge0}\min_ic_i(\beta)$ is below $0$, no $\beta$
-can work (\autoref{fig:futility}, \autoref{thm:futility}); the subdomain is split at once. $U$ is a small LP. We use the
-test only where \autoref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ to absorb float32 rounding.
+can work (\autoref{fig:futility}, \autoref{thm:futility}), and the subdomain is split at once. We use the test only
+where \autoref{prop:concave} holds.
 
 \newcommand{\xlbase}{%
   \draw[black!40] (0,0) -- (5,0); \node[font=\scriptsize,left] at (0,0) {$0$};
@@ -365,10 +365,10 @@ test only where \autoref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ t
 \Require warm start $\beta_0\ge0$, threshold $\tau=0$, budget $K=20$, bundle size $m=10$, $\delta=1$, level ratio $\lambda=0.5$, flag \textsc{concave} from \autoref{prop:concave}
 \State evaluate $g_0,s_0$; \quad $t\gets\tau+\delta|g_0-\tau|$; \quad $\beta^{\rm best}\gets\beta_0$
 \For{$k=0,1,\dots,K-1$}
-  \If{$g_k\ge\tau+\epsilon$} \Return \textsc{closed} \EndIf
+  \If{$g_k>\tau$} \Return \textsc{closed} \EndIf
   \State add cut $c_k$ to the bundle $\mathcal B$ (keep the newest $m$); update $\beta^{\rm best}$
   \State $U\gets\max_{\beta\ge0}\min_{i\in\mathcal B_3}c_i(\beta)$ \Comment{roof peak, newest 3 cuts; exact, on GPU}
-  \If{\textsc{concave} and $U+\text{margin}<\tau$} \Return \textsc{hopeless} \Comment{\autoref{thm:futility}}\EndIf
+  \If{\textsc{concave} and $U<\tau$} \Return \textsc{hopeless} \Comment{\autoref{thm:futility}}\EndIf
   \If{$U<t$} $t\gets\tau+\lambda(U-\tau)^+$ \Comment{lower the target}\EndIf
   \State $\beta_{k+1}\gets\Pi_{Q}(\beta^{\rm best})$, \ $Q=\{\beta\ge0:\ c_i(\beta)\ge t\ \forall i\in\mathcal B\}$ \Comment{exact projection}
   \State evaluate $g_{k+1},s_{k+1}$
@@ -376,12 +376,6 @@ test only where \autoref{prop:concave} holds, and require $U+10^{-5}(1+|U|)<0$ t
 \State \Return best bound found
 \end{algorithmic}
 \end{algorithm}
-
-\paragraph{Design choices.} (i) The projection onto $Q$ (at most 10 half-spaces and $\beta\ge0$) is solved
-exactly by Newton's method on its dual; projecting onto the cuts and then clipping closed 0.71 of closable subdomains
-instead of 0.95. (ii) Projecting the best point rather than the latest one, as in proximal level
-methods~\citep{kiwiel1995}, was needed on deep leaves. (iii) Adam and \tool{} evaluate $g$ with the same compiled
-CUDA graph.
 
 %======================================================================
 \section{Proofs}\label{sec:proofs}
@@ -429,8 +423,8 @@ On subdomains without the concavity guarantee, the set $Q$ can be empty, and the
 
 \paragraph{Setup.} We implemented $\beta$-CROWN bounds and a batched GPU BaB verifier in
 PyTorch~\citep{paszke2019pytorch}; all optimizers share the same verifier, branching rule and compiled bound
-code. Open fully split leaves are checked by an exact LP (HiGHS~\citep{huangfu2018highs}); counterexamples are
-re-checked with ONNX Runtime~\citep{code_onnxruntime}. Networks: MNIST $256\times2/4/6$~\citep{data_benchmarks_fc},
+code. Open fully split leaves are checked by an exact LP (HiGHS~\citep{huangfu2018highs}).
+Networks: MNIST $256\times2/4/6$~\citep{data_benchmarks_fc},
 oval21 base/wide/deep~\citep{data_benchmarks_conv}, and CORA (MNIST, CIFAR-10) and ReLUSplitter from VNN-COMP
 2026~\citep{data_vnncomp2026}. All experiments run on one RTX 5090 GPU (32\,GB). We run two tests:
 \emph{same subdomains}, where every method gets the same branches and warm starts (sampled from real BaB runs,
