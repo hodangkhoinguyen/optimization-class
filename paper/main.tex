@@ -230,7 +230,8 @@ In this paper, we introduce \tool{}, a target-aware optimizer for $\beta$. Our k
 try of $\beta$ gives a line that lies above $g$, and these lines show both where $g$ can reach the target and when
 no $\beta$ can. Our contributions include:
 \begin{itemize}
-  \item a proof that $g$ is concave for networks with two hidden layers (\autoref{sec:structure});
+  \item a structural condition, checked per subdomain, under which $g$ is concave, e.g., for every network with
+  two hidden layers (\autoref{sec:proofs});
   \item \tool{}, a target-aware level bundle method with a certificate for hopeless subdomains, and its proofs
   (\autoref{sec:approach} and~\autoref{sec:proofs}); and
   \item an evaluation on ten networks that explains when \tool{} helps (\autoref{sec:experiments}).
@@ -258,19 +259,8 @@ at points inside ($\sigma_jz_j>0$). Unless the subdomain is degenerate ($\sigma_
 contains a point $\bar x$ with $\sigma_jz_j(\bar x)>0$, and along $\beta_j\to\infty$, $g(\beta)\le\min_{\text{box}}L\le L(\bar x,\beta)\to-\infty$.
 Hence $\beta=0$ (no Lagrangian) and $\beta\to\infty$ both give weak bounds, and the useful $\beta$ lies in between.
 
-\begin{proposition}[Concavity]\label{prop:concave}
-Let $j^\star$ be the deepest layer with a split. If at most one layer $i^\star<j^\star$ has unstable unsplit
-neurons and no layer below $i^\star$ has splits or unstable neurons, then $g$ is concave. This holds for every
-network with at most two hidden layers.
-\end{proposition}
-\begin{proof}
-Above $i^\star$ every neuron is split (affine in $\beta$) or stable (fixed), so the coefficient $v(\beta)$
-reaching layer $i^\star$ is affine in $\beta$, and below $i^\star$, $z_{i^\star}(x)$ is affine in $x$. For fixed
-$x$, $\ell(\beta,x)=a(x)+b(x)^\top\beta+\sum_kT(v_k(\beta),z_{i^\star,k}(x))$ is concave, since each $T$ is a
-minimum of two linear functions of $v$. So $g=\min_x\ell(\cdot,x)$ is concave. With two hidden layers,
-$j^\star\le1$ and $i^\star\le0$.
-\end{proof}
-Deeper networks are not covered; \autoref{sec:why} shows violations there are rare and tiny. We compute the slope
+\tool{}'s hopeless certificate needs $g$ to be concave; \autoref{prop:concave} (\autoref{sec:proofs}) gives a
+per-subdomain condition under which it is, and \tool{} runs on all subdomains. We compute the slope
 $s\in\partial g(\beta)$ by automatic differentiation with the relaxation side fixed by a detached mask;
 differentiating through clamps (as auto\_LiRPA does) can return an invalid supergradient (we found an error of
 $0.18$).
@@ -286,7 +276,7 @@ the presets of \crown{} (lr $0.03$) and \neuralsat{} (lr $0.1$)~\citep{code_abcr
 stronger Adam uses 100 steps and no early stop.
 
 \paragraph{Cuts and the roof.} Try $k$ gives $g_k=g(\beta_k)$ and a slope $s_k$. The \emph{cut}
-$c_k(\beta)=g_k+s_k^\top(\beta-\beta_k)$ lies above $g$ whenever $g$ is concave (proved for two hidden layers, \autoref{prop:concave}), and all cuts
+$c_k(\beta)=g_k+s_k^\top(\beta-\beta_k)$ lies above $g$ whenever $g$ is concave (guaranteed under the condition of \autoref{prop:concave}), and all cuts
 together form a roof $\min_ic_i\ge g$. The roof shows where $g$ may reach $0$, and if it is below $0$ everywhere, the subdomain is hopeless.
 
 \paragraph{\tool{}.} Keep the newest $m=10$ cuts (a level bundle method~\citep{lemarechal1995}) and a target $t>0$
@@ -397,8 +387,23 @@ CUDA graph.
 \section{Proofs}\label{sec:proofs}
 %======================================================================
 
+\begin{proposition}[Concavity]\label{prop:concave}
+Let $j^\star$ be the deepest layer with a split. If at most one layer $i^\star<j^\star$ has unstable unsplit
+neurons and no layer below $i^\star$ has splits or unstable neurons, then $g$ is concave. This holds for every
+network with at most two hidden layers.
+\end{proposition}
+\begin{proof}
+Above $i^\star$ every neuron is split (affine in $\beta$) or stable (fixed), so the coefficient $v(\beta)$
+reaching layer $i^\star$ is affine in $\beta$, and below $i^\star$, $z_{i^\star}(x)$ is affine in $x$. For fixed
+$x$, $\ell(\beta,x)=a(x)+b(x)^\top\beta+\sum_kT(v_k(\beta),z_{i^\star,k}(x))$ is concave, since each $T$ is a
+minimum of two linear functions of $v$. So $g=\min_x\ell(\cdot,x)$ is concave. With two hidden layers,
+$j^\star\le1$ and $i^\star\le0$.
+\end{proof}
+Subdomains that violate the condition are not covered; \autoref{sec:why} shows that concavity violations there are
+rare and tiny. \tool{} runs on all subdomains, and only the hopeless certificate (\autoref{thm:futility}) requires the condition.
+
 \begin{assumption}\label{ass:main}
-(A1) $g$ is concave on $B=\R^n_+$; (A2) $s_k\in\partial g(\beta_k)$, $\|s_k\|\le G$; (A3) exact arithmetic.
+(A1) $g$ is concave on $B=\R^n_+$; (A2) $s_k\in\partial g(\beta_k)$.
 \end{assumption}
 \begin{lemma}\label{lem:cut}
 Under (A1)--(A2), $g\le c_k$ on $B$, so $g\le\min_{i\in I}c_i$ for any set of cuts $I$.
@@ -406,27 +411,17 @@ Under (A1)--(A2), $g\le c_k$ on $B$, so $g\le\min_{i\in I}c_i$ for any set of cu
 This is the definition of a supergradient.
 
 \begin{theorem}[Hopeless certificate]\label{thm:futility}
-Under (A1)--(A2), if $U_I=\sup_{\beta\in B}\min_{i\in I}c_i(\beta)<0$, then $\gs<0$. For one cut,
-$U=g_k-s_k^\top\beta_k$ if $s_k\le0$ and $+\infty$ otherwise.
+Let $\tau$ be the threshold and $I$ a set of cuts with $g\le c_i$ on $B$ for all $i\in I$ (true under (A1)--(A2) by
+\autoref{lem:cut}). If $U_I=\sup_{\beta\in B}\min_{i\in I}c_i(\beta)<\tau$, then $\gs<\tau$, so no $\beta$ proves the
+subdomain. For one cut, $U=g_k-s_k^\top\beta_k$ if $s_k\le0$ and $+\infty$ otherwise.
 \end{theorem}
 \begin{proof}
-By \autoref{lem:cut}, $g(\beta)\le\min_ic_i(\beta)\le U_I$ for all $\beta\in B$. For one cut,
+For every $\beta\in B$, $g(\beta)\le\min_{i\in I}c_i(\beta)\le U_I<\tau$. For one cut,
 $\sup_{\beta\ge0}s_k^\top\beta$ is $0$ if $s_k\le0$ and $+\infty$ otherwise.
 \end{proof}
 A wrong stop could only cause extra splitting, never an unsound result.
 
-\begin{theorem}[Level step]\label{thm:level}
-Under \autoref{ass:main}, let $\beta_{k+1}=\Pi_{Q_k}(\beta_k)$ with $Q_k=\{\beta\in B:c_i(\beta)\ge t,\ i\in\mathcal B_k\}$,
-$c_k\in\mathcal B_k$, $t=\delta>0$. If $g(\bh)\ge t$ for some $\bh\in B$, at most $G^2\|\beta_0-\bh\|^2/\delta^2$
-iterations have $g_k\le0$.
-\end{theorem}
-\begin{proof}
-By \autoref{lem:cut}, $\bh\in Q_k$, so the projection gives $\|\beta_{k+1}-\bh\|^2\le\|\beta_k-\bh\|^2-\|\beta_{k+1}-\beta_k\|^2$.
-$Q_k$ lies in $\{c_k\ge t\}$, at distance $(t-g_k)/\|s_k\|\ge\delta/G$ from $\beta_k$ when $g_k\le0$. Each such
-step lowers $\|\beta-\bh\|^2$ by at least $\delta^2/G^2$.
-\end{proof}
-Not covered: our best-point center, the 10-cut truncation, and target resets (each restarts the count). On
-subdomains without the concavity guarantee the set $Q$ can be empty; the step then has no guarantee.
+On subdomains without the concavity guarantee, the set $Q$ can be empty, and the step then has no guarantee.
 
 %======================================================================
 \section{Experiments}\label{sec:experiments}
@@ -577,7 +572,7 @@ $256\times4$; the hardest sets run out of GPU memory for every method.
 \end{itemize}
 
 % \paragraph{Limitations and future work.} We used our own verifier, not \crown{} (which also
-% re-optimizes $\alpha$); networks are fully connected; our best-point variant is not covered by \autoref{thm:level};
+% re-optimizes $\alpha$); networks are fully connected;
 % margins are floating-point, not rigorous. In future work, we plan to integrate \tool{} into \crown{}, find a
 % cheap signal for Adam's headroom, and explain why $g$ is nearly concave on deep networks.
 
