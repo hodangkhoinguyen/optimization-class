@@ -47,10 +47,6 @@ results/raw/
 *.npz
 *.npy
 
-# Lean build (toolchain lives in /storage/nguyenho/.elan)
-lean/proj/
-lean/elan-init.sh
-lean/check.log
 
 # Compiled binaries
 *.so

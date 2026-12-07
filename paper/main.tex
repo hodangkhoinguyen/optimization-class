@@ -563,6 +563,9 @@ $256\times4$; the hardest sets run out of GPU memory for every method.
   already optimal, \tool{} ties at 1.13--1.31$\times$ the time.
   \item \textbf{A fair baseline matters.} Removing Adam's early stop closes most of the gap, but \tool{} stays
   faster and has no learning rate.
+  \item \textbf{Limitations.} The hopeless certificate is proven only where \autoref{prop:concave} holds, so it never
+  fires on oval21 or MNIST $256\times4$. \tool{} gains only from its step. On the instances Adam is already optimal,
+  \tool{} ties but is slightly slower.
 \end{itemize}
 
 % \paragraph{Limitations and future work.} We used our own verifier, not \crown{} (which also
