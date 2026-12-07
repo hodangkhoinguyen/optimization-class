@@ -35,7 +35,6 @@ concave, which holds under a per-subdomain structural condition (e.g., every net
 | `benchmark/instances/` | instance lists for the ten networks |
 | `scripts/` | experiment, summary and figure scripts (`methods.py` lists named configurations) |
 | `results/tables/` | summarized results; raw logs in `results/raw/` are not tracked |
-| `notes/` | experiment log and code maps |
 | `slide/` | talk slides |
 
 In the code, TargetLevel is called `xlevel`; the paper's configuration is `bxlevel_best_m10_f32_lines_cg`.
