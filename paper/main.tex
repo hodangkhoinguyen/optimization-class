@@ -10,7 +10,7 @@
 \usepackage[noend]{algpseudocode}
 \usepackage{subcaption}
 \usepackage[numbers,sort&compress]{natbib}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,pdftitle={Target-Aware Optimization for Neural Network Verification},pdfauthor={Nguyen Ho}]{hyperref}
 \usepackage{aliascnt}
 \usepackage{xcolor}
 \usepackage{tikz}
@@ -73,7 +73,7 @@ Formal verification for DNNs has emerged to ensure their safety and robustness.
 Modern DNN verifiers use branch and bound (BaB) to scale: they split neurons, but plain bound propagation cannot use the new split constraints.
 \crown{} encodes the splits with optimizable Lagrange multipliers $\beta$.
 On each subdomain, it chooses $\beta$ so that a lower bound $g(\beta)$ becomes positive, which proves it safe.
-It does this with a fixed budget of about 20 Adam steps, so two factors are wasted:
+It does this with a fixed budget of about 20 Adam steps, so two kinds of work are wasted:
 provable subdomains are missed, and hopeless subdomains get all 20 steps.
 
 \emph{Approach.} Each evaluation of $g$ gives a \emph{cut}, a line that lies above $g$; together the cuts form
@@ -105,13 +105,13 @@ Adam with 100 steps solves 52 and is 3.3$\times$ slower.
 %======================================================================
 
 Neural networks are increasingly deployed in safety-critical systems.
-Testing alone can only show that a network behaves correctly on the selected inputs we try.
+Testing alone can only show that a network behaves correctly on the inputs we select.
 A neural network verifier instead proves that a property holds for \emph{every} input in a region $\X$, or finds a counterexample.
 We write the property as a margin $f(x)$, and it holds when $\min_{x\in\X}f(x)>0$.
 
 \paragraph{Running example.} In the network of \autoref{fig:toy}(a), $z_1=x_1+x_2+1$, $z_2=x_1-x_2+3$,
 $h_j=\max(0,z_j)$.
-The property is on $\X=[-1,1]^2$, the class 1 is always classified.
+The property states that class 1 is always predicted on $\X=[-1,1]^2$.
 In other words, we want to prove $f=y_1-y_2=1.5h_1-0.5h_2+2.5>0$. The true minimum is $0.5$, at $(0,-1)$.
 
 \emph{Bound propagation.} Over the box, $z_2\in[1,5]$ is always positive, so $h_2=z_2$ is linear; $z_1\in[-1,3]$, so $h_1$ is
@@ -152,7 +152,7 @@ A penalty that charges only outside, $\beta\max(0,-\sigma_jz_j)$, would allow $\
 itself a ReLU of $z_j$, the very nonlinearity we split, so bound propagation would have to relax it again.
 The linear term keeps $L$ in the form that bound propagation handles; the price is that $\beta$ must be tuned.
 
-On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$, which then proves for both subdomains.
+On B, $g_B(\beta)=1+\beta-|\beta-0.5|-|\beta+0.5|$, equal to $0.5$ at $\beta=0.5$, so both subdomains are proved.
 
 \begin{figure}[t]
   \centering
@@ -354,7 +354,7 @@ where \autoref{prop:concave} holds.
     \node[font=\scriptsize,text=badred,anchor=west] at (3.55,0.4) {roof peak $<0$};
     \node[font=\scriptsize,text=cadamlong,anchor=east] at (1.25,-0.75) {roof};
   \end{tikzpicture}
-  \caption{Futility certificate. After two tries, the roof formed by the two cuts (dashed) peaks below $0$;
+  \caption{Hopeless certificate. After two tries, the roof formed by the two cuts (dashed) peaks below $0$;
   since the roof lies above $g$, no $\beta$ can make $g$ positive, and the subdomain is split at once.}
   \label{fig:futility}
 \end{figure}
@@ -415,7 +415,6 @@ $\sup_{\beta\ge0}s_k^\top\beta$ is $0$ if $s_k\le0$ and $+\infty$ otherwise.
 \end{proof}
 A wrong stop could only cause extra splitting, never an unsound result.
 
-On subdomains without the concavity guarantee, the set $Q$ can be empty, and the step then has no guarantee.
 
 %======================================================================
 \section{Experiments}\label{sec:experiments}
